@@ -1,0 +1,14 @@
+{
+  "name": "@openreel/bedrock-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/settings-store.ts",
+  "exports": {
+    ".": "./src/settings-store.ts",
+    "./settings": "./src/settings-store.ts",
+    "./models": "./src/models.ts",
+    "./client": "./src/client.ts",
+    "./ui": "./ui/ModelSettings.tsx"
+  }
+}
