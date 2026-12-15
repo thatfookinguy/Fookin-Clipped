@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Restore the full Fookin Clipped studio tree.
+#
+# This repo stores only the Fookin Clipped overlay on top of OpenReel
+# (51 files under studio/) plus the engine (app/). The remaining ~4,700
+# upstream OpenReel files — including all binary assets (fonts, ONNX
+# models, sample media) — are byte-identical to upstream at the pinned
+# commit below, so they are fetched instead of duplicated here.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+PINNED_COMMIT="b8f00fd2f1aa3b40baaf5730eb34ca7ca1cd396f"
+# Chris's fork first (same commit), upstream as fallback.
+SOURCES=(
+  "https://github.com/thatfookinguy/openreel-video.git"
+  "https://github.com/Augani/openreel-video.git"
+)
+
+if [ -f studio/package.json ] && [ -d studio/apps/web/src/components/editor ]; then
+  echo "studio/ already looks restored. Nothing to do."
+  exit 0
+fi
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+ok=""
+for src in "${SOURCES[@]}"; do
+  echo "Fetching OpenReel @ $PINNED_COMMIT from $src ..."
+  if git clone --filter=blob:none --no-checkout "$src" "$TMP/openreel" 2>/dev/null \
+     && git -C "$TMP/openreel" checkout -q "$PINNED_COMMIT" 2>/dev/null; then
+    ok=1; break
+  fi
+  rm -rf "$TMP/openreel"
+done
+[ -n "$ok" ] || { echo "Could not fetch OpenReel from any source." >&2; exit 1; }
+
+# Upstream tree first (minus its .git and the icons/ dump the studio
+# build does not use), then the Fookin Clipped overlay on top.
+mkdir -p studio "$TMP/overlay"
+# Stash the overlay, lay down upstream, then re-apply the overlay on top
+# (3 overlay files modify upstream files: index.html, manifest, main.tsx).
+cp -a studio/. "$TMP/overlay/"
+( cd "$TMP/openreel" && tar cf - --exclude=.git --exclude=icons . ) | ( cd studio && tar xf - )
+cp -a "$TMP/overlay/." studio/
+echo "Restored. Next: cd studio && pnpm install && pnpm --filter @openreel/web dev"

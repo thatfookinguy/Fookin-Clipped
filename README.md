@@ -1,0 +1,62 @@
+# Fookin Clipped
+
+AI clipping + ad/shorts production desk. Upload a long video, AI transcribes
+it, finds the moments, and cuts vertical 9:16 clips with burned captions —
+plus brand kit, ad pack, offer vault, publish hub, digital products, story
+tools, and the full OpenReel timeline editor when you need it.
+
+## Layout
+- `studio/` — Chris's MarketXyn Studios tree (OpenReel fork, MIT) rebranded
+  to Fookin Clipped: command desk + Operator (Frank), Clip pack, Brand kit,
+  Ad Pack, Offer vault, Publish, Digital products, Story. Internal
+  identifiers (components/marketxyn, mx-engine) kept working.
+- `app/` — production engine (from AdFlux): FastAPI + persistent queue +
+  workers, clipping pipeline (ingest → faster-whisper/OpenAI transcription →
+  LLM or heuristic highlight scoring → FFmpeg vertical/square exports with
+  burned captions), voiceover, image/AI-video provider hooks, publishing.
+  Serves a simple upload UI at `/` and the studio engine API at `/v1/*`
+  (the desk's mx-engine client already points at http://127.0.0.1:8741).
+
+## Run the engine
+```bash
+cd app
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env   # optional; defaults work with no keys
+.venv/bin/python main.py        # http://127.0.0.1:8741
+```
+No keys needed for clipping: transcription is local faster-whisper
+(`WHISPER_LOCAL_MODEL=tiny|base|small`, default base), highlight scoring
+falls back to hook heuristics + scene/audio-peak signals. Set
+`OPENROUTER_API_KEY` + `LLM_PROVIDER=openrouter` for AI scoring/scripts,
+`OPENAI_API_KEY` + `WHISPER_PROVIDER=openai` for Whisper API.
+
+## Restore the full studio tree (first clone)
+This repo tracks only the Fookin Clipped overlay on OpenReel (51 files
+under `studio/`), the engine (`app/`), and docs. The other ~4,700 studio
+files — including all binary assets (fonts, ONNX models, sample media) —
+are byte-identical to OpenReel at pinned commit
+`b8f00fd2f1aa3b40baaf5730eb34ca7ca1cd396f`, so they are fetched, not
+duplicated:
+```bash
+bash scripts/restore-studio.sh   # clones OpenReel @ pinned commit, applies overlay
+```
+
+## Run the studio desk
+```bash
+cd studio && pnpm install && pnpm --filter @openreel/web dev
+# Operator API (optional, needs OPENROUTER_API_KEY in env):
+node studio/apps/web/server/mx-api-server.mjs
+```
+
+## Secrets
+Env-only, never committed. The GitHub repo is public — keep keys in
+`.env`/deployment secrets and consider making it private while building.
+
+## Deploy plan (not done yet)
+Engine → Render (Dockerfile in app/; binds Render's injected `PORT`,
+falls back to `API_PORT` 8741 locally), desk/editor → Cloudflare Pages.
+Build the desk with `VITE_MX_ENGINE_URL=https://<engine>.onrender.com`
+so it talks to the deployed engine instead of localhost (a per-user
+override still lives in Settings → Engine URL). Set
+`OPENROUTER_API_KEY` in deployment secrets for Operator + AI scoring;
+clipping itself works with no keys (local whisper, edge voice).

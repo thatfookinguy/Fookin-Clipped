@@ -1,0 +1,30 @@
+# Secrets — env only, never committed (repo is public)
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Dependencies / build output (regenerated)
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.next/
+.serena/
+
+# Engine runtime data
+app/jobs/
+app/output/
+app/logs/
+*.db
+
+# Restored upstream studio tree: only the Fookin Clipped overlay is
+# tracked. scripts/restore-studio.sh fetches the rest at a pinned
+# OpenReel commit; everything it drops into studio/ stays untracked
+# unless it is part of the overlay already in git.
+studio/node_modules/
+studio/apps/web/dist/
