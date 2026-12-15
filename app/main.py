@@ -1,0 +1,468 @@
+"""
+Fookin Clipped - AI Video Production Engine
+Production entry point: Queue + Worker + Ollama + Voice + FFmpeg
+"""
+
+import asyncio
+import os
+import sys
+import time
+from pathlib import Path
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime
+
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from loguru import logger
+import uvicorn
+
+from config.settings import settings
+from core.queue import production_queue
+from models.schemas import (
+    JobCreate, JobResponse, QueueStatus, HealthResponse, JobStatus, ClipCreate, JobPriority
+)
+from workers.production_worker import worker_pool
+from services.ollama_service import ollama_service
+from services.ffmpeg_service import ffmpeg_service
+from services.voice_service import voice_service
+from services.image_service import image_service
+from services.llm_service import llm_service
+from services.publishing import publishing_service
+
+
+# ── Logging ──────────────────────────────────────────────────────
+logger.remove()
+logger.add(
+    sys.stderr,
+    level=settings.LOG_LEVEL,
+    format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | {message}",
+    enqueue=True,
+)
+_STARTED_AT = time.time()
+
+logger.add(
+    settings.LOG_FILE,
+    rotation="50 MB",
+    retention="14 days",
+    compression="gz",
+    level="DEBUG",
+    enqueue=True,
+)
+
+
+# ── Lifespan ─────────────────────────────────────────────────────
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("Fookin Clipped starting (production)...")
+    logger.info(f"LLM provider={llm_service.provider} model={llm_service.model_name}")
+    logger.info(f"Voice={voice_service.engine} images={settings.IMAGE_PROVIDER} ai_video={settings.AI_VIDEO_PROVIDER} enable_ai_video={settings.ENABLE_AI_VIDEO}")
+    await production_queue.initialize()
+    await worker_pool.start()
+    logger.success("Queue + Worker pool online")
+    yield
+    logger.info("Shutting down...")
+    await worker_pool.stop()
+    logger.info("Fookin Clipped stopped")
+
+
+app = FastAPI(
+    title="Fookin Clipped",
+    description="AI Video Production Engine – Persistent Queue + Local LLM + Voice + FFmpeg",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+
+@app.get("/")
+async def home():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
+
+@app.get("/ready")
+async def ready():
+    """Kubernetes/systemd readiness: queue initialized and workers running."""
+    ffmpeg_ok = await ffmpeg_service.is_available()
+    if not ffmpeg_ok:
+        raise HTTPException(503, "FFmpeg unavailable")
+    return {"status": "ready", "workers": settings.MAX_CONCURRENT_JOBS}
+
+
+# ── Health ───────────────────────────────────────────────────────
+@app.get("/health", response_model=HealthResponse)
+async def health():
+    ollama_ok = await ollama_service.is_available()
+    ffmpeg_ok = await ffmpeg_service.is_available()
+    return HealthResponse(
+        status="ok",
+        ollama_available=ollama_ok,
+        ffmpeg_available=ffmpeg_ok,
+        voice_engine=voice_service.engine,
+        uptime_seconds=round(time.time() - _STARTED_AT, 1),
+    )
+
+
+# ── Jobs ─────────────────────────────────────────────────────────
+@app.post("/jobs", response_model=JobResponse, status_code=201)
+async def create_job(payload: JobCreate):
+    job = await production_queue.enqueue(payload)
+    return JobResponse(
+        id=job.id,
+        title=job.title,
+        status=job.status,
+        progress=job.progress,
+        created_at=job.created_at,
+        started_at=job.started_at,
+        completed_at=job.completed_at,
+        error_message=job.error_message,
+        video_path=job.video_path,
+        thumbnail_path=job.thumbnail_path,
+        priority=job.priority,
+        metadata=job.metadata,
+    )
+
+
+@app.get("/jobs", response_model=list[JobResponse])
+async def list_jobs(status: str = None, limit: int = 50):
+    jobs = await production_queue.list(status=status, limit=limit)
+    return [
+        JobResponse(
+            id=j.id,
+            title=j.title,
+            status=j.status,
+            progress=j.progress,
+            created_at=j.created_at,
+            started_at=j.started_at,
+            completed_at=j.completed_at,
+            error_message=j.error_message,
+            video_path=j.video_path,
+            thumbnail_path=j.thumbnail_path,
+            priority=j.priority,
+            metadata=j.metadata,
+        )
+        for j in jobs
+    ]
+
+
+@app.get("/jobs/{job_id}", response_model=JobResponse)
+async def get_job(job_id: str):
+    job = await production_queue.get(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    return JobResponse(
+        id=job.id,
+        title=job.title,
+        status=job.status,
+        progress=job.progress,
+        created_at=job.created_at,
+        started_at=job.started_at,
+        completed_at=job.completed_at,
+        error_message=job.error_message,
+        video_path=job.video_path,
+        thumbnail_path=job.thumbnail_path,
+        priority=job.priority,
+        metadata=job.metadata,
+    )
+
+
+@app.delete("/jobs/{job_id}")
+async def cancel_job(job_id: str):
+    ok = await production_queue.cancel(job_id)
+    if not ok:
+        raise HTTPException(404, "Job not found or already finished")
+    return {"status": "cancelled", "id": job_id}
+
+
+@app.get("/queue/status", response_model=QueueStatus)
+async def queue_status():
+    stats = await production_queue.stats()
+    return QueueStatus(**stats)
+
+
+@app.get("/jobs/{job_id}/video")
+async def download_video(job_id: str):
+    job = await production_queue.get(job_id)
+    if not job or not job.video_path:
+        raise HTTPException(404, "Video not ready")
+    path = Path(job.video_path)
+    if not path.exists():
+        raise HTTPException(404, "Video file missing")
+    return FileResponse(path, media_type="video/mp4", filename=f"{job.title}.mp4")
+
+
+# ── CLI Runner ───────────────────────────────────────────────────
+def run():
+    uvicorn.run(
+        "main:app",
+        host=settings.API_HOST,
+        # Render (and most PaaS) inject PORT and route to it; API_PORT is
+        # the local-dev default when PORT is not set.
+        port=int(os.environ.get("PORT", settings.API_PORT)),
+        reload=settings.API_RELOAD,
+        log_level=settings.LOG_LEVEL.lower(),
+        workers=1,  # single process: workers managed inside app
+        timeout_keep_alive=30,
+        limit_concurrency=100,
+        access_log=settings.LOG_LEVEL.upper() == "DEBUG",
+    )
+
+
+
+
+# ── Clipping ───────────────────────────────────────────────────
+@app.post("/clips", response_model=JobResponse, status_code=201)
+async def create_clip(payload: ClipCreate):
+    """Ingest a video (URL or server path), extract highlights, export 15–30s clip + package."""
+    if not payload.source_url and not payload.source_path:
+        raise HTTPException(400, "source_url or source_path is required")
+    title = payload.title or "Highlight Clip"
+    meta = {
+        "job_type": "clip",
+        "source_url": payload.source_url,
+        "source_path": payload.source_path,
+        "target_duration_min": payload.target_duration_min,
+        "target_duration_max": payload.target_duration_max,
+        "max_highlights": payload.max_highlights,
+        "add_voiceover": payload.add_voiceover,
+        "niche": payload.niche,
+    }
+    job_payload = JobCreate(
+        title=title,
+        prompt=f"clip:{payload.source_url or payload.source_path}",
+        priority=payload.priority or JobPriority.NORMAL,
+        resolution=payload.resolution or "1080x1920",
+        voice=payload.voice,
+        target_duration=payload.target_duration_max,
+        metadata=meta,
+    )
+    job = await production_queue.enqueue(job_payload)
+    return JobResponse(
+        id=job.id,
+        title=job.title,
+        status=job.status,
+        progress=job.progress,
+        created_at=job.created_at,
+        started_at=job.started_at,
+        completed_at=job.completed_at,
+        error_message=job.error_message,
+        video_path=job.video_path,
+        thumbnail_path=job.thumbnail_path,
+        priority=job.priority,
+        metadata=meta,
+    )
+
+
+
+
+@app.post("/clips/upload", response_model=JobResponse, status_code=201)
+async def create_clip_upload(
+    file: UploadFile = File(...),
+    title: str = Form(None),
+    niche: str = Form(None),
+    target_duration_min: float = Form(15.0),
+    target_duration_max: float = Form(30.0),
+    add_voiceover: bool = Form(False),
+    voice: str = Form(None),
+):
+    """Upload a video file and queue a highlight clip job."""
+    uploads = settings.JOBS_DIR / "_uploads"
+    uploads.mkdir(parents=True, exist_ok=True)
+    suffix = Path(file.filename or "video.mp4").suffix or ".mp4"
+    dest = uploads / f"{uuid.uuid4().hex}{suffix}"
+    content = await file.read()
+    if len(content) < 1000:
+        raise HTTPException(400, "File too small")
+    dest.write_bytes(content)
+
+    payload = ClipCreate(
+        title=title or file.filename or "Uploaded clip",
+        source_path=str(dest),
+        target_duration_min=target_duration_min,
+        target_duration_max=target_duration_max,
+        add_voiceover=add_voiceover,
+        voice=voice,
+        niche=niche,
+    )
+    return await create_clip(payload)
+
+
+@app.get("/clips/{job_id}/package")
+async def clip_package(job_id: str):
+    job = await production_queue.get(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    meta = job.metadata or {}
+    package = meta.get("package")
+    if not package:
+        # try work dir sidecar
+        pkg_path = settings.JOBS_DIR / job_id / "package.json"
+        if pkg_path.exists():
+            import json
+            package = json.loads(pkg_path.read_text())
+        else:
+            raise HTTPException(404, "Package not ready")
+    return package
+
+
+
+
+# ── Social accounts & publishing ────────────────────────────────
+from pydantic import BaseModel
+from typing import Optional as Opt
+
+class SocialAccountIn(BaseModel):
+    platform: str                          # facebook | instagram | tiktok
+    access_token: str
+    external_id: Opt[str] = None           # Page ID / IG user ID / open_id
+    label: Opt[str] = None
+    refresh_token: Opt[str] = None
+
+
+class PublishIn(BaseModel):
+    job_id: str
+    account_id: str
+    caption: Opt[str] = None
+    video_path: Opt[str] = None
+    auto_approve: bool = False             # skip review desk
+
+
+@app.get("/social/accounts")
+async def social_accounts(platform: str = None):
+    return {"accounts": await publishing_service.list_accounts(platform)}
+
+
+@app.post("/social/accounts")
+async def social_connect(body: SocialAccountIn):
+    """Register a platform token (after OAuth outside Fookin Clipped or manual paste)."""
+    try:
+        acct = await publishing_service.connect_account(
+            platform=body.platform,
+            access_token=body.access_token,
+            external_id=body.external_id,
+            label=body.label,
+            refresh_token=body.refresh_token,
+        )
+        return acct
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/publish")
+async def publish_queue(body: PublishIn):
+    """Queue a publish for a completed job. Default status=pending (needs approve)."""
+    try:
+        return await publishing_service.queue_publish(
+            job_id=body.job_id,
+            account_id=body.account_id,
+            caption=body.caption,
+            video_path=body.video_path,
+            auto_approve=body.auto_approve,
+        )
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/publish/{publish_id}/approve")
+async def publish_approve(publish_id: str, execute: bool = True):
+    """Mark checked/approved and optionally post immediately."""
+    try:
+        return await publishing_service.approve(publish_id, execute=execute)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/publish/{publish_id}/reject")
+async def publish_reject(publish_id: str, reason: str = ""):
+    try:
+        return await publishing_service.reject(publish_id, reason=reason)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/publish/{publish_id}/execute")
+async def publish_execute(publish_id: str):
+    """Force execute an approved publish."""
+    try:
+        return await publishing_service.execute_publish(publish_id)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/publish")
+async def publish_list(job_id: str = None, limit: int = 50):
+    from core.database import list_publish_records
+    rows = await list_publish_records(job_id=job_id, limit=limit)
+    return {
+        "items": [publishing_service._pub_public(r) for r in rows]
+    }
+
+
+@app.get("/publish/{publish_id}")
+async def publish_get(publish_id: str):
+    from core.database import get_publish_record
+    rec = await get_publish_record(publish_id)
+    if not rec:
+        raise HTTPException(404, "not found")
+    return publishing_service._pub_public(rec)
+
+
+if __name__ == "__main__":
+    run()
+
+# ── Studio engine API (/v1) — used by the Fookin Clipped desk ────
+class V1ClipIn(BaseModel):
+    url: str
+    max_clips: Opt[int] = 5
+    target_seconds: Opt[float] = 30.0
+    platforms: Opt[list] = None
+    style: Opt[str] = None
+
+def _v1_job(job) -> dict:
+    status_map = {"pending": "queued", "queued": "queued", "completed": "done",
+                  "failed": "error", "cancelled": "error"}
+    return {"id": job.id, "status": status_map.get(job.status, "running"),
+            "progress": job.progress, "error": job.error_message,
+            "result": {"video_url": f"/v1/jobs/{job.id}/video"} if job.video_path else None}
+
+@app.post("/v1/clips", status_code=201)
+async def v1_create_clip(payload: V1ClipIn):
+    from models.schemas import ClipCreate as _CC
+    job = await create_clip(_CC(source_url=payload.url, max_highlights=payload.max_clips or 5,
+        target_duration_min=max(5.0, (payload.target_seconds or 30) * 0.5),
+        target_duration_max=payload.target_seconds or 30, niche=payload.style))
+    return {"job_id": job.id}
+
+@app.get("/v1/jobs/{job_id}")
+async def v1_get_job(job_id: str):
+    job = await production_queue.get(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    return _v1_job(job)
+
+@app.get("/v1/jobs")
+async def v1_list_jobs():
+    return [_v1_job(j) for j in await production_queue.list(limit=50)]
+
+@app.get("/v1/jobs/{job_id}/video")
+async def v1_job_video(job_id: str):
+    return await download_video(job_id)
+
+@app.post("/v1/affiliate/plan")
+async def v1_affiliate_plan(payload: dict):
+    # Honest stub: returns a structured plan template; LLM wiring via
+    # OPENROUTER_API_KEY is the next step (Operator path in studio).
+    name = payload.get("product_name") or "your product"
+    return {"plan": {"product": name, "audience": payload.get("audience"),
+            "angle": payload.get("angle"),
+            "hooks": [f"Stop scrolling — {name} changed my routine",
+                      f"I tested {name} for 7 days, here's the truth",
+                      f"3 reasons {name} is worth it"],
+            "note": "Template plan. Set OPENROUTER_API_KEY for AI-generated plans."}}

@@ -1,0 +1,54 @@
+[Unit]
+Description=Fookin Clipped AI Video Production Engine
+Documentation=file:///opt/fookin-clipped/COMPLETE.md
+After=network-online.target
+Wants=network-online.target
+# Uncomment if Ollama runs as a systemd service on the same host:
+# After=ollama.service
+# Wants=ollama.service
+
+[Service]
+Type=simple
+User=fookin-clipped
+Group=fookin-clipped
+WorkingDirectory=/opt/fookin-clipped
+
+# Load environment (create this file with secrets / overrides)
+EnvironmentFile=-/opt/fookin-clipped/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=LOG_LEVEL=INFO
+
+ExecStartPre=/opt/fookin-clipped/deploy/preflight.sh
+ExecStart=/opt/fookin-clipped/.venv/bin/python /opt/fookin-clipped/main.py
+ExecReload=/bin/kill -HUP $MAINPID
+
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/fookin-clipped/jobs /opt/fookin-clipped/output /opt/fookin-clipped/logs /opt/fookin-clipped
+# Allow writing the SQLite DB and log file in app root
+ReadWritePaths=/opt/fookin-clipped
+
+# Resource limits (tune for your box)
+LimitNOFILE=65535
+MemoryMax=4G
+CPUQuota=200%
+
+# Graceful stop: let workers finish current job stage
+TimeoutStopSec=120
+KillMode=mixed
+KillSignal=SIGTERM
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=fookin-clipped
+
+[Install]
+WantedBy=multi-user.target

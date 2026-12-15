@@ -1,0 +1,57 @@
+services:
+  fookin-clipped:
+    build: .
+    container_name: fookin-clipped
+    restart: unless-stopped
+    ports:
+      - "8741:8741"
+    environment:
+      LOG_LEVEL: INFO
+      API_HOST: 0.0.0.0
+      API_PORT: 8741
+      MAX_CONCURRENT_JOBS: "2"
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: llama3.2
+      VOICE_ENGINE: edge
+      DEFAULT_VOICE: en-US-JennyNeural
+      FFMPEG_PATH: ffmpeg
+      AI_VIDEO_PROVIDER: none
+      ENABLE_AI_VIDEO: "false"
+    volumes:
+      - fookin-clipped_jobs:/app/jobs
+      - fookin-clipped_output:/app/output
+      - fookin-clipped_data:/app/data
+      - fookin-clipped_logs:/app/logs
+      # Persist SQLite DB
+      - fookin-clipped_db:/app
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8741/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    depends_on:
+      ollama:
+        condition: service_started
+    mem_limit: 4g
+    cpus: 2.0
+
+  # Optional local LLM – remove if Ollama runs elsewhere
+  ollama:
+    image: ollama/ollama:latest
+    container_name: fookin-clipped-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    # Uncomment to pull a model on first start via a one-shot helper:
+    # entrypoint entries are left default; run: docker exec fookin-clipped-ollama ollama pull llama3.2
+
+volumes:
+  fookin-clipped_jobs:
+  fookin-clipped_output:
+  fookin-clipped_data:
+  fookin-clipped_logs:
+  fookin-clipped_db:
+  ollama_data:

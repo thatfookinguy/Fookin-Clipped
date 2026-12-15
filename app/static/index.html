@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fookin Clipped — AI clips & shorts</title>
+<style>body{font-family:system-ui;background:#0b0b10;color:#eee;max-width:860px;margin:0 auto;padding:24px}h1{font-size:40px;margin:8px 0}.accent{color:#ffb300}.card{background:#16161f;border:1px solid #2a2a38;border-radius:14px;padding:20px;margin:16px 0}input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #333;background:#0f0f16;color:#eee}button{background:#ffb300;color:#111;font-weight:700;cursor:pointer;border:0}.job{border-top:1px solid #2a2a38;padding:10px 0}a{color:#ffb300}.muted{color:#999;font-size:14px}</style></head>
+<body><h1>🎬 Fookin <span class="accent">Clipped</span></h1>
+<p>Upload a long video. AI transcribes it, finds the moments, and cuts vertical 9:16 clips with burned captions — ready for TikTok, Reels & Shorts.</p>
+<div class="card"><h2>Clip a video</h2>
+<p><input type="file" id="file" accept="video/*"></p>
+<p class="muted">…or paste a video URL (YouTube etc. via yt-dlp):<br><input id="url" size="50" placeholder="https://…"></p>
+<p>Clip length <input id="min" type="number" value="15" style="width:60px">–<input id="max" type="number" value="30" style="width:60px">s
+&nbsp;Niche <input id="niche" placeholder="gaming, business…">
+<button onclick="submitClip()">Clip it</button></p><p id="msg"></p></div>
+<div class="card"><h2>Jobs</h2><div id="jobs">Loading…</div></div>
+<p class="muted">AI image/video generation (Runway/Kling/Luma) is config-gated — set keys in .env to enable. Transcription runs locally (faster-whisper) unless an OpenAI key is set.</p>
+<script>
+async function submitClip(){const f=document.getElementById('file').files[0],u=document.getElementById('url').value.trim();
+ const fd=new FormData(); if(f)fd.append('file',f); if(u)fd.append('source_url',u);
+ fd.append('target_duration_min',document.getElementById('min').value); fd.append('target_duration_max',document.getElementById('max').value);
+ const n=document.getElementById('niche').value.trim(); if(n)fd.append('niche',n);
+ document.getElementById('msg').textContent='Uploading…';
+ const r=await fetch(f?'/clips/upload':'/clips',{method:'POST',body:f?fd:JSON.stringify({source_url:u,target_duration_min:+document.getElementById('min').value,target_duration_max:+document.getElementById('max').value,niche:n||null}),headers:f?{}:{'Content-Type':'application/json'}});
+ document.getElementById('msg').textContent=r.ok?'Job queued — watch below.':'Error: '+await r.text(); load();}
+async function load(){const r=await fetch('/jobs');const jobs=await r.json();
+ document.getElementById('jobs').innerHTML=jobs.length?jobs.map(j=>`<div class="job"><b>${j.title||j.id}</b> — ${j.status} ${j.progress!=null?'('+Math.round(j.progress*100)+'%)':''} ${j.status==='completed'||j.status==='done'?`· <a href="/jobs/${j.id}/video">⬇ vertical clip</a> · <a href="/clips/${j.id}/package">package</a>`:''}${j.error_message?' · <span style="color:#f66">${j.error_message}</span>':''}</div>`).join(''):'No jobs yet.';}
+load();setInterval(load,4000);
+</script></body></html>
