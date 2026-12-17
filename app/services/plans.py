@@ -1,6 +1,6 @@
 """Fookin Clipped plan definitions — single source for pricing + limits.
 
-PROPOSED pricing (pending Chris's approval, 2026-12-17): priced against
+Approved pricing (Chris, 2026-12-17): priced against
 Opus Clip (~$15-29/mo for clipping alone) + a scheduler (~$15-30/mo).
 Yearly = 10x monthly (two months free), same pattern as Cartelo.
 """
@@ -18,10 +18,10 @@ PLANS = {
         "name": "Creator",
         "monthly_price": 19.99,
         "yearly_price": 199.99,
-        "clips_per_month": 30,
+        "clips_per_month": 100,
         "source_minutes_per_month": 300,
         "features": [
-            "30 clips/mo",
+            "100 clips/mo",
             "Hook titles + caption styles",
             "Face-aware crop, silence trim",
             "Schedule to TikTok/IG/FB/YouTube/X",
@@ -32,10 +32,10 @@ PLANS = {
         "name": "Pro",
         "monthly_price": 29.99,
         "yearly_price": 299.99,
-        "clips_per_month": 100,
-        "source_minutes_per_month": 1000,
+        "clips_per_month": 300,
+        "source_minutes_per_month": 3000,
         "features": [
-            "100 clips/mo",
+            "300 clips/mo",
             "Everything in Creator",
             "Brand kit + ad pack",
             "Priority rendering",

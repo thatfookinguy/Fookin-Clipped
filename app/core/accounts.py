@@ -53,7 +53,7 @@ class VaultEntry(Base):
     updated_at = Column(DateTime, default=datetime.utcnow)
 
 
-PLAN_CLIP_LIMITS = {"free": 5, "starter": 50, "pro": 300}
+PLAN_CLIP_LIMITS = {"free": 3, "creator": 100, "starter": 100, "pro": 300}
 
 
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
@@ -118,7 +118,7 @@ async def _new_session(s, user: User) -> Dict[str, Any]:
 def public_user(user: User) -> Dict[str, Any]:
     return {"id": user.id, "email": user.email, "plan": user.plan,
             "clips_used_month": user.clips_used_month,
-            "clip_limit": PLAN_CLIP_LIMITS.get(user.plan, 5),
+            "clip_limit": PLAN_CLIP_LIMITS.get(user.plan, 3),
             "is_admin": bool(user.is_admin)}
 
 
@@ -140,7 +140,7 @@ async def check_and_count_clip(user: User) -> None:
         fresh = (await s.execute(select(User).where(User.id == user.id))).scalar_one()
         if fresh.usage_month != month:
             fresh.usage_month, fresh.clips_used_month = month, 0
-        limit = PLAN_CLIP_LIMITS.get(fresh.plan, 5)
+        limit = PLAN_CLIP_LIMITS.get(fresh.plan, 3)
         if not fresh.is_admin and fresh.clips_used_month >= limit:
             raise ValueError(
                 f"{fresh.plan.title()} plan limit reached ({limit} clips/month) — upgrade to keep clipping")
