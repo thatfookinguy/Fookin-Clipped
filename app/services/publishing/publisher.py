@@ -61,8 +61,8 @@ class PublishingService:
         account_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         platform = platform.lower().strip()
-        if platform not in ("facebook", "instagram", "tiktok"):
-            raise ValueError("platform must be facebook|instagram|tiktok")
+        if platform not in ("facebook", "instagram", "tiktok", "youtube", "x"):
+            raise ValueError("platform must be facebook|instagram|tiktok|youtube|x")
         if not access_token:
             raise ValueError("access_token required")
 
@@ -206,6 +206,10 @@ class PublishingService:
                 result = await self._publish_instagram(acct, video, rec.caption or "")
             elif acct.platform == "tiktok":
                 result = await self._publish_tiktok(acct, video, rec.caption or "")
+            elif acct.platform == "youtube":
+                result = await self._publish_youtube(acct, video, rec.caption or "")
+            elif acct.platform == "x":
+                result = await self._publish_x(acct, video, rec.caption or "")
             else:
                 raise ValueError(f"unsupported platform {acct.platform}")
 
@@ -446,6 +450,84 @@ class PublishingService:
                 "external_url": None,
                 "note": "TikTok processes asynchronously; check creator inbox / status API",
             }
+
+    async def _publish_youtube(self, acct, video: Path, caption: str) -> Dict[str, Any]:
+        """YouTube Shorts via resumable upload. access_token = OAuth2 token
+        (scope youtube.upload). Title = first caption line + #Shorts."""
+        title = (caption.strip().splitlines() or ["Clip"])[0][:95]
+        if "#shorts" not in title.lower():
+            title = f"{title} #Shorts"[:100]
+        meta = {"snippet": {"title": title, "description": caption[:4900],
+                            "categoryId": "22"},
+                "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}}
+        async with httpx.AsyncClient(timeout=600) as client:
+            r = await client.post(
+                "https://www.googleapis.com/upload/youtube/v3/videos"
+                "?uploadType=resumable&part=snippet,status",
+                headers={"Authorization": f"Bearer {acct.access_token}",
+                         "Content-Type": "application/json",
+                         "X-Upload-Content-Type": "video/mp4",
+                         "X-Upload-Content-Length": str(video.stat().st_size)},
+                json=meta)
+            r.raise_for_status()
+            session_url = r.headers["Location"]
+            up = await client.put(session_url, content=video.read_bytes(),
+                                  headers={"Content-Type": "video/mp4"})
+            up.raise_for_status()
+            vid = up.json().get("id")
+        return {"external_post_id": vid,
+                "external_url": f"https://youtube.com/shorts/{vid}" if vid else None}
+
+    async def _publish_x(self, acct, video: Path, caption: str) -> Dict[str, Any]:
+        """X (Twitter) video post. access_token = OAuth2 user token with
+        media.write + tweet.write. Chunked media upload then create post."""
+        size = video.stat().st_size
+        headers = {"Authorization": f"Bearer {acct.access_token}"}
+        async with httpx.AsyncClient(timeout=600) as client:
+            init = await client.post(
+                "https://api.x.com/2/media/upload",
+                headers=headers,
+                data={"command": "INIT", "total_bytes": str(size),
+                      "media_type": "video/mp4", "media_category": "tweet_video"})
+            init.raise_for_status()
+            media_id = init.json()["data"]["id"]
+            data = video.read_bytes()
+            chunk = 4 * 1024 * 1024
+            for i in range(0, len(data), chunk):
+                seg = await client.post(
+                    "https://api.x.com/2/media/upload",
+                    headers=headers,
+                    data={"command": "APPEND", "media_id": media_id,
+                          "segment_index": str(i // chunk)},
+                    files={"media": ("clip.mp4", data[i:i+chunk], "video/mp4")})
+                seg.raise_for_status()
+            fin = await client.post(
+                "https://api.x.com/2/media/upload",
+                headers=headers,
+                data={"command": "FINALIZE", "media_id": media_id})
+            fin.raise_for_status()
+            # wait for processing if needed
+            info = (fin.json().get("data") or {}).get("processing_info") or {}
+            import asyncio as _a
+            while info.get("state") in ("pending", "in_progress"):
+                await _a.sleep(info.get("check_after_secs", 5))
+                st = await client.get(
+                    "https://api.x.com/2/media/upload",
+                    headers=headers,
+                    params={"command": "STATUS", "media_id": media_id})
+                st.raise_for_status()
+                info = (st.json().get("data") or {}).get("processing_info") or {}
+            if info.get("state") == "failed":
+                raise RuntimeError(f"X media processing failed: {info}")
+            post = await client.post(
+                "https://api.x.com/2/tweets",
+                headers={**headers, "Content-Type": "application/json"},
+                json={"text": caption[:280],
+                      "media": {"media_ids": [str(media_id)]}})
+            post.raise_for_status()
+            tid = (post.json().get("data") or {}).get("id")
+        return {"external_post_id": tid,
+                "external_url": f"https://x.com/i/status/{tid}" if tid else None}
 
     async def _host_video_public(self, video: Path) -> Optional[str]:
         """Upload to S3 when configured; return HTTPS URL."""
