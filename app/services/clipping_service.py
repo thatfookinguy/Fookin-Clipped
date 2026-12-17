@@ -330,6 +330,14 @@ class ClippingService:
             logger.warning(f"thumbnail failed: {e}")
 
     # ── transcription ─────────────────────────────────────────────
+    async def _whisper_modal(self, audio: Path) -> Dict[str, Any]:
+        import base64
+        payload = {"audio_base64": base64.b64encode(audio.read_bytes()).decode()}
+        async with httpx.AsyncClient(timeout=1800) as client:
+            r = await client.post(settings.MODAL_TRANSCRIBE_URL, json=payload)
+            r.raise_for_status()
+            return r.json()
+
     async def transcribe(self, video_path: Path, work_dir: Path) -> Dict[str, Any]:
         provider = (settings.WHISPER_PROVIDER or "none").lower()
         api_key = settings.OPENAI_API_KEY or settings.IMAGE_API_KEY
@@ -352,6 +360,11 @@ class ClippingService:
             ]
         )
 
+        if getattr(settings, "MODAL_TRANSCRIBE_URL", ""):
+            try:
+                return await self._whisper_modal(audio)
+            except Exception as e:
+                logger.warning(f"Modal transcribe failed ({e}); falling back to local")
         if provider == "openai" and api_key:
             return await self._whisper_openai(audio, api_key)
         if provider in ("local", "faster-whisper", "openai"):

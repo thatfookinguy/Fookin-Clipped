@@ -48,6 +48,8 @@ class Settings(BaseSettings):
 
     # === ClipsAI (optional MIT clip-finder; heavy deps, off by default) ===
     CLIPSAI_ENABLED: bool = False
+    # Modal GPU transcription (see modal_worker.py); empty = local CPU whisper
+    MODAL_TRANSCRIBE_URL: str = ""
     HUGGINGFACE_TOKEN: str = ""  # only for ClipsAI speaker reframing
 
     # === Voiceover ===
