@@ -96,6 +96,12 @@ class ClippingService:
             highlights = self._fallback_highlights(duration, target_min, target_max)
 
         await prog("clipping", 0.55)
+        # Hook-first: open on the strongest moment, keep the rest in order.
+        if len(highlights) > 1:
+            best = max(range(len(highlights)),
+                       key=lambda i: float(highlights[i].get("score") or 0))
+            if best:
+                highlights = [highlights[best]] + highlights[:best] + highlights[best+1:]
         # Attach transcript text to each highlight for captions
         highlights = self._attach_caption_text(highlights, segments)
         assembled = work_dir / "highlight_raw.mp4"
@@ -872,7 +878,7 @@ class ClippingService:
                 "-preset", str(getattr(settings, "INTERMEDIATE_PRESET", "veryfast")),
                 "-crf", str(getattr(settings, "INTERMEDIATE_CRF", 23)),
                 "-pix_fmt", "yuv420p",
-                "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+                "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.3:stop_periods=-1:stop_threshold=-45dB:stop_silence=0.6,loudnorm=I=-14:TP=-1.5:LRA=11",
             "-c:a", "aac", "-b:a", "128k",
                 "-movflags", "+faststart",
                 str(part),
@@ -996,9 +1002,10 @@ class ClippingService:
         profile = getattr(settings, "SOCIAL_PROFILE", "high")
         level = getattr(settings, "SOCIAL_LEVEL", "4.1")
 
+        crop_x = await self._face_crop_x(source, width, height)
         vf = (
             f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-            f"crop={width}:{height},setsar=1,fps=30,format=yuv420p"
+            f"crop={width}:{height}:{crop_x}:0,setsar=1,fps=30,format=yuv420p"
         )
         cmd = [
             self.ffmpeg, "-y",
@@ -1057,6 +1064,44 @@ class ClippingService:
             idx += 1
         srt_path.write_text("\n".join(lines), encoding="utf-8")
         logger.info(f"Wrote {idx - 1} caption cues → {srt_path.name}")
+
+    async def _face_crop_x(self, source: Path, width: int, height: int) -> str:
+        """Crop x-offset (ffmpeg expression or px) centered on a detected face.
+
+        Uses OpenCV Haar cascade when installed; otherwise center crop.
+        Samples a mid frame, finds the largest face, maps its center into
+        the scaled frame coordinates.
+        """
+        center = "(in_w-out_w)/2"
+        try:
+            import cv2  # optional
+        except Exception:
+            return center
+        try:
+            frame = source.with_suffix(".face.jpg")
+            dur = await self.probe_duration(source)
+            await self._run([self.ffmpeg, "-y", "-ss", str(max(0.5, dur / 2)),
+                             "-i", str(source), "-frames:v", "1", str(frame)])
+            img = cv2.imread(str(frame))
+            if img is None:
+                return center
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            cascade = cv2.CascadeClassifier(
+                cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+            faces = cascade.detectMultiScale(gray, 1.1, 5, minSize=(60, 60))
+            if len(faces) == 0:
+                return center
+            x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
+            face_cx_ratio = (x + w / 2) / img.shape[1]
+            # scaled width after force_original_aspect_ratio=increase
+            scale = max(width / img.shape[1], height / img.shape[0])
+            scaled_w = img.shape[1] * scale
+            offset = int(max(0, min(scaled_w - width, face_cx_ratio * scaled_w - width / 2)))
+            logger.info(f"Face crop offset {offset}px (face at {face_cx_ratio:.2f})")
+            return str(offset)
+        except Exception as e:
+            logger.warning(f"Face crop failed ({e}); center crop")
+            return center
 
     @staticmethod
     def _ass_timestamp(seconds: float) -> str:
