@@ -41,6 +41,15 @@ class Settings(BaseSettings):
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_MODEL: str = "meta-llama/llama-3.2-3b-instruct"
 
+    # === Postiz publishing (separate service, AGPL — API only) ===
+    # Cloud: https://api.postiz.com ; self-hosted: https://your-postiz-host
+    POSTIZ_API_URL: str = ""
+    POSTIZ_API_KEY: str = ""
+
+    # === ClipsAI (optional MIT clip-finder; heavy deps, off by default) ===
+    CLIPSAI_ENABLED: bool = False
+    HUGGINGFACE_TOKEN: str = ""  # only for ClipsAI speaker reframing
+
     # === Voiceover ===
     # auto | polly | windows | edge | pyttsx3
     VOICE_ENGINE: str = "edge"

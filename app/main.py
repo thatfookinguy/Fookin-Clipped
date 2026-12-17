@@ -12,6 +12,8 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 
+from pydantic import BaseModel
+from typing import Optional as Opt
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -292,6 +294,58 @@ async def create_clip_upload(
         niche=niche,
     )
     return await create_clip(payload)
+
+
+@app.get("/postiz/status")
+async def postiz_status():
+    from services.postiz_service import postiz_service
+    if not postiz_service.configured:
+        return {"configured": False, "hint": "Set POSTIZ_API_URL + POSTIZ_API_KEY in engine .env"}
+    try:
+        integrations = await postiz_service.list_integrations()
+        return {"configured": True, "channels": [
+            {"id": i.get("id"), "name": i.get("name"), "provider": i.get("providerIdentifier")}
+            for i in integrations]}
+    except Exception as e:
+        return {"configured": True, "error": f"{type(e).__name__}: {e}"}
+
+
+class PostizPublishIn(BaseModel):
+    job_id: str
+    caption: Opt[str] = None
+    integration_ids: Opt[list] = None
+    schedule_at: Opt[str] = None  # ISO datetime; omit = draft in Postiz
+
+
+@app.post("/postiz/publish")
+async def postiz_publish(payload: PostizPublishIn):
+    """Send a finished clip to Postiz for scheduling across connected channels."""
+    from services.postiz_service import PostizNotConfigured, postiz_service
+    job = await production_queue.get(payload.job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    meta = job.metadata or {}
+    package = meta.get("package") or {}
+    clip_file = (package.get("files") or {}).get("vertical") or meta.get("output_path")
+    if not clip_file or not Path(clip_file).exists():
+        # fall back: newest mp4 in the job dir
+        candidates = sorted((settings.JOBS_DIR / payload.job_id).rglob("*.mp4"),
+                            key=lambda p: p.stat().st_mtime, reverse=True)
+        if not candidates:
+            raise HTTPException(409, "Clip file not ready yet")
+        clip_file = str(candidates[0])
+    caption = payload.caption or " ".join(filter(None, [
+        package.get("title"), package.get("description"),
+        " ".join(package.get("hashtags") or []),
+    ])) or "New clip"
+    try:
+        result = await postiz_service.publish_clip(
+            Path(clip_file), caption, payload.integration_ids, payload.schedule_at)
+    except PostizNotConfigured as e:
+        raise HTTPException(503, str(e))
+    except Exception as e:
+        raise HTTPException(502, f"Postiz publish failed: {type(e).__name__}: {e}")
+    return {"ok": True, "postiz": result}
 
 
 @app.get("/clips/{job_id}/package")

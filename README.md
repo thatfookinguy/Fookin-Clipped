@@ -60,3 +60,17 @@ so it talks to the deployed engine instead of localhost (a per-user
 override still lives in Settings → Engine URL). Set
 `OPENROUTER_API_KEY` in deployment secrets for Operator + AI scoring;
 clipping itself works with no keys (local whisper, edge voice).
+
+## Pipeline: yt-dlp -> clips -> Postiz
+- **Ingest**: paste any video URL — yt-dlp (already in the engine) downloads it,
+  or upload a file. Only clip content you own or have rights to.
+- **Clip**: faster-whisper transcript -> highlight scoring -> vertical 9:16 +
+  square exports with burned captions, title/hashtags package.
+  ClipsAI (MIT) is an optional alternate clip-finder for podcast/talking-head
+  content (`CLIPSAI_ENABLED`, heavy deps: whisperx + Hugging Face token for
+  speaker reframing) — off by default, our finder covers the general case.
+- **Publish**: Postiz bridge (`GET /postiz/status`, `POST /postiz/publish`).
+  Postiz is AGPL, so it runs as its own service (Cloud or self-hosted Docker)
+  and we call its public API — set `POSTIZ_API_URL` + `POSTIZ_API_KEY` in the
+  engine .env, connect channels inside Postiz, then finished clips schedule
+  across TikTok/YouTube/Instagram/X/etc. from one call.
