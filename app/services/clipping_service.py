@@ -109,18 +109,19 @@ class ClippingService:
             video_path, highlights, assembled, work_dir
         )
 
-        # Burn captions onto assembled timeline
-        captioned = work_dir / "highlight_captioned.mp4"
-        srt_path = work_dir / "captions.srt"
-        await self.write_srt(caption_cues, srt_path)
-        await self.burn_captions(assembled, srt_path, captioned, cues=caption_cues)
-
         meta = await self.generate_package(
             transcript_text=transcript.get("text", ""),
             highlights=highlights,
             niche=niche,
             title_hint=title_hint,
         )
+
+        # Burn captions + hook title overlay onto assembled timeline
+        captioned = work_dir / "highlight_captioned.mp4"
+        srt_path = work_dir / "captions.srt"
+        await self.write_srt(caption_cues, srt_path)
+        await self.burn_captions(assembled, srt_path, captioned, cues=caption_cues,
+                                 hook_text=meta.get("title") or title_hint)
 
         await prog("clipping", 0.72)
         video_for_final = captioned if captioned.exists() else assembled
@@ -1121,9 +1122,13 @@ class ClippingService:
         h = int(seconds // 3600); m = int(seconds % 3600 // 60); sec = seconds % 60
         return f"{h}:{m:02d}:{sec:05.2f}"
 
-    async def write_ass_karaoke(self, cues, ass_path: Path):
+    async def write_ass_karaoke(self, cues, ass_path: Path, hook_text=None):
         """Word-by-word highlighted captions (Opus-style), timed across each cue."""
-        header = """[Script Info]
+        highlight = {
+            "hormozi": "&H0000FFFF", "beast": "&H0000FF00",
+            "clean": "&H00FFFFFF", "neon": "&H00FFFF00",
+        }.get(str(getattr(settings, "CAPTION_STYLE", "hormozi")).lower(), "&H0000FFFF")
+        header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
@@ -1131,12 +1136,18 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Karaoke,DejaVu Sans,64,&H0000FFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,420,1
+Style: Hook,DejaVu Sans,72,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,3,6,0,8,60,60,180,1
+Style: Karaoke,DejaVu Sans,64,{highlight},&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,420,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
         lines = [header]
+        if hook_text:
+            hook = str(hook_text).replace("{", "").replace("}", "").strip()[:90]
+            if hook:
+                lines.append(
+                    f"Dialogue: 1,{self._ass_timestamp(0)},{self._ass_timestamp(3.5)},Hook,,0,0,0,,{hook}")
         for c in cues:
             text = (c.get("text") or "").strip()
             if not text:
@@ -1155,7 +1166,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         ass_path.write_text("\n".join(lines), encoding="utf-8")
         return ass_path
 
-    async def burn_captions(self, video: Path, srt_path: Path, output: Path, cues=None):
+    async def burn_captions(self, video: Path, srt_path: Path, output: Path, cues=None, hook_text=None):
         """Burn SRT captions into the video (bottom-center, readable)."""
         if not srt_path.exists() or srt_path.stat().st_size < 10:
             shutil.copy2(video, output)
@@ -1165,7 +1176,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         sub_path = srt_path
         if cues:
             try:
-                sub_path = await self.write_ass_karaoke(cues, srt_path.with_suffix(".ass"))
+                sub_path = await self.write_ass_karaoke(cues, srt_path.with_suffix(".ass"), hook_text=hook_text)
             except Exception as e:
                 logger.warning(f"Karaoke ASS failed ({e}); using SRT")
         srt_escaped = str(sub_path.resolve()).replace("\\", "/").replace(":", "\\:")

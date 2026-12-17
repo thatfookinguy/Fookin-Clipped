@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     CLIPSAI_ENABLED: bool = False
     # Modal GPU transcription (see modal_worker.py); empty = local CPU whisper
     MODAL_TRANSCRIBE_URL: str = ""
+    # Caption style preset: hormozi (yellow) | beast (green) | clean (white) | neon (cyan)
+    CAPTION_STYLE: str = "hormozi"
     HUGGINGFACE_TOKEN: str = ""  # only for ClipsAI speaker reframing
 
     # === Voiceover ===
