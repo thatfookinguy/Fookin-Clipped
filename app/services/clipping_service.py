@@ -143,6 +143,11 @@ class ClippingService:
             video_for_final, final_path, work_dir
         )
 
+        # Multi-clip: every highlight also exported as its own ranked clip,
+        # like Opus/Klap — one long video in, up to N shorts out.
+        clips = await self.export_individual_clips(
+            video_path, highlights, job_id, work_dir, meta)
+
         # thumbnail from primary vertical
         thumb = final_path.with_suffix(".jpg")
         await self._thumbnail(final_path, thumb)
@@ -185,6 +190,7 @@ class ClippingService:
                 },
             },
             "exports": social_paths,
+            "clips": clips,
             "portable": {
                 "codec": "h264+aac",
                 "pixel_format": "yuv420p",
@@ -876,7 +882,7 @@ class ClippingService:
     ) -> List[Dict[str, Any]]:
         """Cut parts, concat, return caption cues on the *output* timeline."""
         parts_dir = work_dir / "parts"
-        parts_dir.mkdir(exist_ok=True)
+        parts_dir.mkdir(parents=True, exist_ok=True)
         part_files = []
         caption_cues: List[Dict[str, Any]] = []
         cursor = 0.0
@@ -962,6 +968,35 @@ class ClippingService:
         s, ms = divmod(rem, 1000)
         return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
+
+    async def export_individual_clips(self, source, highlights, job_id, work_dir, meta):
+        """Cut each highlight into its own captioned vertical clip, ranked by score."""
+        ranked = sorted(highlights, key=lambda h: float(h.get("score") or 0), reverse=True)
+        clips = []
+        for i, h in enumerate(ranked, 1):
+            raw = work_dir / f"clip_{i:02d}_raw.mp4"
+            cues = await self.cut_and_concat(source, [h], raw, work_dir / f"clip{i}")
+            captioned = work_dir / f"clip_{i:02d}_captioned.mp4"
+            srt = work_dir / f"clip_{i:02d}.srt"
+            await self.write_srt(cues, srt)
+            hook = (h.get("title") or meta.get("title") or "") if i == 1 else h.get("title")
+            await self.burn_captions(raw, srt, captioned, cues=cues, hook_text=hook)
+            out = settings.OUTPUT_DIR / f"{job_id}_clip{i}.mp4"
+            await self._export_portable(captioned, out, width=1080, height=1920,
+                                        label=f"clip{i}")
+            thumb = out.with_suffix(".jpg")
+            await self._thumbnail(out, thumb)
+            clips.append({
+                "rank": i,
+                "file": str(out),
+                "thumbnail": str(thumb),
+                "start": h.get("start"), "end": h.get("end"),
+                "score": h.get("score"),
+                "text": (h.get("text") or "")[:500],
+                "duration": await self.probe_duration(out),
+            })
+            logger.info(f"Clip {i}/{len(ranked)} -> {out.name}")
+        return clips
 
     async def export_social_pack(
         self,
