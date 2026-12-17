@@ -94,6 +94,7 @@ class PublishingService:
         caption: Optional[str] = None,
         video_path: Optional[str] = None,
         auto_approve: bool = False,
+        schedule_at: Optional[str] = None,
     ) -> Dict[str, Any]:
         job = await get_job(job_id)
         if not job:
@@ -124,7 +125,7 @@ class PublishingService:
             tag_str = " ".join(f"#{t.lstrip('#')}" for t in tags[:12])
             caption = f"{title}\n\n{desc}\n\n{tag_str}".strip()
 
-        status = "approved" if auto_approve else "pending"
+        status = "scheduled" if schedule_at else ("approved" if auto_approve else "pending")
         rec = await create_publish_record(
             {
                 "id": str(uuid.uuid4()),
@@ -135,12 +136,12 @@ class PublishingService:
                 "caption": caption,
                 "video_path": str(path),
                 "approved_at": datetime.utcnow() if auto_approve else None,
-                "meta_json": {},
+                "meta_json": {"schedule_at": schedule_at} if schedule_at else {},
             }
         )
         result = self._pub_public(rec)
 
-        if auto_approve and getattr(settings, "PUBLISH_AUTO_AFTER_APPROVE", True):
+        if not schedule_at and auto_approve and getattr(settings, "PUBLISH_AUTO_AFTER_APPROVE", True):
             result = await self.execute_publish(rec.id)
         return result
 
@@ -245,7 +246,31 @@ class PublishingService:
             "approved_at": rec.approved_at.isoformat() if rec.approved_at else None,
             "published_at": rec.published_at.isoformat() if rec.published_at else None,
             "created_at": rec.created_at.isoformat() if rec.created_at else None,
+            "schedule_at": (rec.meta_json or {}).get("schedule_at"),
         }
+
+    async def run_scheduler_once(self) -> int:
+        """Publish every scheduled record whose time has come. Returns count."""
+        from core.database import list_publish_records
+        now = datetime.utcnow().isoformat()
+        fired = 0
+        for rec in await list_publish_records(limit=200):
+            if rec.status != "scheduled":
+                continue
+            when = (rec.meta_json or {}).get("schedule_at") or ""
+            if when and when <= now:
+                logger.info(f"Scheduler firing {rec.id} ({rec.platform})")
+                await self.execute_publish(rec.id)
+                fired += 1
+        return fired
+
+    async def scheduler_loop(self, interval: int = 60):
+        while True:
+            try:
+                await self.run_scheduler_once()
+            except Exception as e:
+                logger.warning(f"Scheduler tick failed: {e}")
+            await asyncio.sleep(interval)
 
     # ── Facebook Page Reel / video ────────────────────────────────
     async def _publish_facebook(self, acct, video: Path, caption: str) -> Dict[str, Any]:

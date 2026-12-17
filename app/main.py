@@ -62,9 +62,11 @@ async def lifespan(app: FastAPI):
     logger.info(f"Voice={voice_service.engine} images={settings.IMAGE_PROVIDER} ai_video={settings.AI_VIDEO_PROVIDER} enable_ai_video={settings.ENABLE_AI_VIDEO}")
     await production_queue.initialize()
     await worker_pool.start()
+    sched_task = asyncio.create_task(publishing_service.scheduler_loop())
     logger.success("Queue + Worker pool online")
     yield
     logger.info("Shutting down...")
+    sched_task.cancel()
     await worker_pool.stop()
     logger.info("Fookin Clipped stopped")
 
@@ -386,6 +388,7 @@ class PublishIn(BaseModel):
     caption: Opt[str] = None
     video_path: Opt[str] = None
     auto_approve: bool = False             # skip review desk
+    schedule_at: Opt[str] = None           # ISO UTC datetime; omit = now/pending
 
 
 @app.get("/social/accounts")
@@ -419,6 +422,7 @@ async def publish_queue(body: PublishIn):
             caption=body.caption,
             video_path=body.video_path,
             auto_approve=body.auto_approve,
+            schedule_at=body.schedule_at,
         )
     except Exception as e:
         raise HTTPException(400, str(e))
@@ -448,6 +452,37 @@ async def publish_execute(publish_id: str):
         return await publishing_service.execute_publish(publish_id)
     except Exception as e:
         raise HTTPException(400, str(e))
+
+
+class ScheduleIn(BaseModel):
+    job_id: str
+    account_ids: list
+    caption: Opt[str] = None
+    schedule_at: Opt[str] = None
+
+
+@app.post("/schedule")
+async def schedule_everywhere(body: ScheduleIn):
+    """Schedule one clip across many connected accounts at once."""
+    results = []
+    for account_id in body.account_ids:
+        try:
+            results.append(await publishing_service.queue_publish(
+                job_id=body.job_id, account_id=account_id,
+                caption=body.caption, auto_approve=True,
+                schedule_at=body.schedule_at))
+        except Exception as e:
+            results.append({"account_id": account_id, "error": str(e)})
+    return {"scheduled": results}
+
+
+@app.get("/schedule/calendar")
+async def schedule_calendar(limit: int = 100):
+    from core.database import list_publish_records
+    rows = await list_publish_records(limit=limit)
+    items = [publishing_service._pub_public(r) for r in rows]
+    items.sort(key=lambda i: i.get("schedule_at") or i.get("created_at") or "")
+    return {"items": items}
 
 
 @app.get("/publish")
