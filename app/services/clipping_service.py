@@ -107,7 +107,7 @@ class ClippingService:
         captioned = work_dir / "highlight_captioned.mp4"
         srt_path = work_dir / "captions.srt"
         await self.write_srt(caption_cues, srt_path)
-        await self.burn_captions(assembled, srt_path, captioned)
+        await self.burn_captions(assembled, srt_path, captioned, cues=caption_cues)
 
         meta = await self.generate_package(
             transcript_text=transcript.get("text", ""),
@@ -872,7 +872,8 @@ class ClippingService:
                 "-preset", str(getattr(settings, "INTERMEDIATE_PRESET", "veryfast")),
                 "-crf", str(getattr(settings, "INTERMEDIATE_CRF", 23)),
                 "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "96k",
+                "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+            "-c:a", "aac", "-b:a", "128k",
                 "-movflags", "+faststart",
                 str(part),
             ]
@@ -1057,14 +1058,59 @@ class ClippingService:
         srt_path.write_text("\n".join(lines), encoding="utf-8")
         logger.info(f"Wrote {idx - 1} caption cues → {srt_path.name}")
 
-    async def burn_captions(self, video: Path, srt_path: Path, output: Path):
+    @staticmethod
+    def _ass_timestamp(seconds: float) -> str:
+        h = int(seconds // 3600); m = int(seconds % 3600 // 60); sec = seconds % 60
+        return f"{h}:{m:02d}:{sec:05.2f}"
+
+    async def write_ass_karaoke(self, cues, ass_path: Path):
+        """Word-by-word highlighted captions (Opus-style), timed across each cue."""
+        header = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Karaoke,DejaVu Sans,64,&H0000FFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,420,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+        lines = [header]
+        for c in cues:
+            text = (c.get("text") or "").strip()
+            if not text:
+                continue
+            start, end = float(c["start"]), max(float(c["start"]) + 0.4, float(c["end"]))
+            words = text.split()
+            # chunk into <=4-word lines for shorts readability
+            chunks = [words[i:i+4] for i in range(0, len(words), 4)]
+            chunk_dur = (end - start) / max(len(chunks), 1)
+            for ci, chunk in enumerate(chunks):
+                cs, ce = start + ci * chunk_dur, start + (ci + 1) * chunk_dur
+                per = int(chunk_dur * 100 / max(len(chunk), 1))
+                body = " ".join(f"{{\k{per}}}{w}" for w in chunk)
+                lines.append(
+                    f"Dialogue: 0,{self._ass_timestamp(cs)},{self._ass_timestamp(ce)},Karaoke,,0,0,0,,{body}")
+        ass_path.write_text("\n".join(lines), encoding="utf-8")
+        return ass_path
+
+    async def burn_captions(self, video: Path, srt_path: Path, output: Path, cues=None):
         """Burn SRT captions into the video (bottom-center, readable)."""
         if not srt_path.exists() or srt_path.stat().st_size < 10:
             shutil.copy2(video, output)
             return
 
         # Escape path for ffmpeg subtitles filter (windows/linux)
-        srt_escaped = str(srt_path.resolve()).replace("\\", "/").replace(":", "\\:")
+        sub_path = srt_path
+        if cues:
+            try:
+                sub_path = await self.write_ass_karaoke(cues, srt_path.with_suffix(".ass"))
+            except Exception as e:
+                logger.warning(f"Karaoke ASS failed ({e}); using SRT")
+        srt_escaped = str(sub_path.resolve()).replace("\\", "/").replace(":", "\\:")
         # force_style for high-contrast shorts captions
         style = (
             "Fontname=DejaVu Sans,Fontsize=22,PrimaryColour=&H00FFFFFF,"
