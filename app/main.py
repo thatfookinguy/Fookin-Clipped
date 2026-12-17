@@ -60,6 +60,9 @@ async def lifespan(app: FastAPI):
     logger.info("Fookin Clipped starting (production)...")
     logger.info(f"LLM provider={llm_service.provider} model={llm_service.model_name}")
     logger.info(f"Voice={voice_service.engine} images={settings.IMAGE_PROVIDER} ai_video={settings.AI_VIDEO_PROVIDER} enable_ai_video={settings.ENABLE_AI_VIDEO}")
+    from core.database import init_db
+    import core.accounts  # noqa: F401  (registers user/vault tables)
+    await init_db()
     await production_queue.initialize()
     await worker_pool.start()
     sched_task = asyncio.create_task(publishing_service.scheduler_loop())
@@ -296,6 +299,73 @@ async def create_clip_upload(
         niche=niche,
     )
     return await create_clip(payload)
+
+
+# ── Accounts + BYOK vault ───────────────────────────────────────
+from fastapi import Header
+from core import accounts as acct_mod
+
+
+class AuthIn(BaseModel):
+    email: str
+    password: str
+
+
+class VaultIn(BaseModel):
+    provider: str
+    secret: str
+    label: Opt[str] = ""
+
+
+async def _current_user(authorization: str = Header(default="")):
+    token = authorization.replace("Bearer ", "").strip()
+    user = await acct_mod.user_for_token(token)
+    if not user:
+        raise HTTPException(401, "Log in first")
+    return user
+
+
+@app.post("/auth/register")
+async def auth_register(body: AuthIn):
+    try:
+        return await acct_mod.register(body.email, body.password)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/auth/login")
+async def auth_login(body: AuthIn):
+    try:
+        return await acct_mod.login(body.email, body.password)
+    except ValueError as e:
+        raise HTTPException(401, str(e))
+
+
+@app.get("/auth/me")
+async def auth_me(authorization: str = Header(default="")):
+    return acct_mod.public_user(await _current_user(authorization))
+
+
+@app.post("/vault")
+async def vault_add(body: VaultIn, authorization: str = Header(default="")):
+    user = await _current_user(authorization)
+    try:
+        return await acct_mod.vault_put(user, body.provider, body.secret, body.label or "")
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+
+
+@app.get("/vault")
+async def vault_entries(authorization: str = Header(default="")):
+    return {"entries": await acct_mod.vault_list(await _current_user(authorization))}
+
+
+@app.delete("/vault/{entry_id}")
+async def vault_remove(entry_id: str, authorization: str = Header(default="")):
+    ok = await acct_mod.vault_delete(await _current_user(authorization), entry_id)
+    if not ok:
+        raise HTTPException(404, "Entry not found")
+    return {"ok": True}
 
 
 @app.get("/postiz/status")

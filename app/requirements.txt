@@ -24,3 +24,4 @@ boto3==1.35.29
 pyttsx3==2.98; sys_platform == 'win32'
 pywin32==306; sys_platform == 'win32'
 opencv-python-headless  # optional: face-aware 9:16 crop
+cryptography>=41

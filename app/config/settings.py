@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     MODAL_TRANSCRIBE_URL: str = ""
     # Caption style preset: hormozi (yellow) | beast (green) | clean (white) | neon (cyan)
     CAPTION_STYLE: str = "hormozi"
+    # Encrypts users' bring-your-own API keys at rest (Fernet). Env only.
+    VAULT_ENCRYPTION_KEY: str = ""
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
     HUGGINGFACE_TOKEN: str = ""  # only for ClipsAI speaker reframing
 
     # === Voiceover ===
