@@ -1,33 +1,39 @@
-# Cloudflare Pages deploy (git-connected)
+# Cloudflare deploy (git-connected)
 
 Repo: thatfookinguy/Fookin-Clipped, branch main. DNS already on Cloudflare
 (jonah/samara.ns.cloudflare.com). Do NOT touch api (DNS only), MX,
-autodiscover, _dmarc, _domainconnect records. Cloudflare replacing the
-root @ record when the landing custom domain attaches is expected.
+autodiscover, _dmarc, _domainconnect records.
 
-## 1. Landing — fookinclipped.com
-- Pages project name: fookin-clipped-landing
-- Connect to Git: thatfookinguy/Fookin-Clipped, branch main
-- Root directory: landing
-- Build command: (leave empty / none)
-- Build output directory: /
-- Custom domain: fookinclipped.com (fixes the public 525)
+Both projects ended up as Cloudflare **Workers with static assets**
+(Workers Builds, git-connected), not Pages. Pushes to main auto-build both.
+
+## 1. Landing — fookinclipped.com + home.fookinclipped.com (LIVE)
+- Worker name: fookin-clipped
+- Root directory: landing (assets directory), no build command
+- Deploy command: npx wrangler deploy
+- Custom domains: fookinclipped.com, home.fookinclipped.com
 
 ## 2. Studio desk — app.fookinclipped.com
 The repo stores only the studio overlay; the build restores full upstream
 OpenReel at the pinned commit, then builds the web app. The prebuilt dist
 (53MB, 21MB WASM binary) is intentionally not committed.
-- Pages project name: fookin-clipped
-- Connect to Git: thatfookinguy/Fookin-Clipped, branch main
+- Worker name: fookin-clipped-app
 - Root directory: / (repo root)
 - Build command:
-  bash scripts/restore-studio.sh && cd studio && corepack enable && pnpm install --no-frozen-lockfile && pnpm --filter @openreel/web build
-- Build output directory: studio/apps/web/dist
-- Environment variable (Production + Preview):
-  VITE_MX_ENGINE_URL=https://api.fookinclipped.com
+  export NODE_OPTIONS=--max-old-space-size=4096 && bash scripts/restore-studio.sh && cd studio && corepack enable && pnpm install --no-frozen-lockfile && pnpm --filter @openreel/web build
+  (NODE_OPTIONS must be in the command; dashboard variables are runtime-only
+  and vite OOMs at the default 2GB heap without it.)
+- Deploy command:
+  npx wrangler deploy --config wrangler-app.jsonc
+  (wrangler-app.jsonc sets name, compatibility_date, assets directory
+  studio/apps/web/dist, and SPA not_found_handling. Do NOT use bare
+  --assets flags: upstream public/_redirects "/* /index.html 200" is
+  rejected by Workers static assets as an infinite loop; restore-studio.sh
+  strips it and the config's single-page-application handling replaces it.)
+- Build variable: VITE_MX_ENGINE_URL=https://api.fookinclipped.com
 - Custom domain: app.fookinclipped.com
-- COOP/COEP headers ship via studio/apps/web/public/_headers in the build.
+- COOP/COEP headers ship via studio/apps/web/public/_headers in the build
+  (supported by Workers static assets).
 
-Notes: first desk build is heavy (upstream fetch + ~800 packages + Vite);
-if Pages build times out or OOMs, fallback is Direct Upload of the
-prebuilt desk dist zip. Engine stays on EC2 at api.fookinclipped.com.
+Notes: desk build is heavy (upstream fetch + ~1000 packages + Vite, ~3 min).
+Engine stays on EC2 at api.fookinclipped.com.

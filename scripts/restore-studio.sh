@@ -17,6 +17,8 @@ SOURCES=(
 )
 
 if [ -f studio/package.json ] && [ -d studio/apps/web/src/components/editor ]; then
+  # Still strip the upstream SPA _redirects (see below) on re-runs.
+  rm -f studio/apps/web/public/_redirects
   echo "studio/ already looks restored. Nothing to do."
   exit 0
 fi
@@ -45,4 +47,10 @@ mkdir -p studio "$TMP/overlay"
 cp -a studio/. "$TMP/overlay/"
 ( cd "$TMP/openreel" && tar cf - --exclude=.git --exclude=./icons . ) | ( cd studio && tar xf - )
 cp -a "$TMP/overlay/." studio/
+# Upstream ships public/_redirects ("/* /index.html 200") for Pages-style
+# SPA fallback. Cloudflare Workers static assets rejects that rule as an
+# infinite redirect loop at deploy time, so strip it; SPA fallback is
+# handled by assets.not_found_handling in wrangler-app.jsonc instead.
+# public/_headers (COOP/COEP) is supported by Workers assets and stays.
+rm -f studio/apps/web/public/_redirects
 echo "Restored. Next: cd studio && pnpm install && pnpm --filter @openreel/web dev"

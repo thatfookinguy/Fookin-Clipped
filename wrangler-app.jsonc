@@ -1,0 +1,16 @@
+{
+  // Fookin Clipped studio desk (app.fookinclipped.com) — Cloudflare Workers
+  // static assets, git-connected build (project: fookin-clipped-app).
+  // Deploy command: npx wrangler deploy --config wrangler-app.jsonc
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fookin-clipped-app",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "studio/apps/web/dist",
+    // SPA fallback: unknown paths serve index.html. This replaces the
+    // upstream public/_redirects ("/* /index.html 200"), which Workers
+    // static assets rejects as an infinite redirect loop; restore-studio.sh
+    // deletes that file from the restored tree.
+    "not_found_handling": "single-page-application"
+  }
+}
