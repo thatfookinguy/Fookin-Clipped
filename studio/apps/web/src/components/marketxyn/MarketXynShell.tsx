@@ -19,6 +19,7 @@ type Props = {
   renderVideo?: RenderFn;
   renderWeb?: RenderFn;
   renderBrand?: RenderFn;
+  renderColoring?: RenderFn;
 };
 
 const SECTION_ORDER = ["desk", "produce", "grow", "system"] as const;
@@ -51,6 +52,7 @@ export function MarketXynShell({
   renderVideo,
   renderWeb,
   renderBrand,
+  renderColoring,
 }: Props) {
   const [studio, setStudio] = useState<MxStudioId>(initialStudio);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -82,6 +84,8 @@ export function MarketXynShell({
         return renderWeb?.() ?? <Placeholder name="Page studio" />;
       case "editor":
         return renderEditor?.() ?? <Placeholder name="Timeline bay" />;
+      case "coloring":
+        return renderColoring?.() ?? <Placeholder name="Coloring Book" />;
       case "settings":
         return renderSettings?.() ?? <Placeholder name="Control room" />;
       default:

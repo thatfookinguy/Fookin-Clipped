@@ -327,6 +327,65 @@ async def create_clip_upload(
     return await create_clip(payload, authorization)
 
 
+# ── Coloring Books ──────────────────────────────────────────────
+class ColoringBookIn(BaseModel):
+    theme: str
+    audience: str = "kids"      # kids | adults
+    style: str = "cute"         # cute | bold | intricate
+    page_count: int = 20        # 10-50
+    title: Opt[str] = None
+
+
+@app.post("/coloring-books", status_code=201)
+async def create_coloring_book(body: ColoringBookIn, authorization: str = Header(default="")):
+    from services import coloring_book as cb
+    theme = (body.theme or "").strip()
+    if len(theme) < 2:
+        raise HTTPException(400, "theme is required")
+    if body.audience not in cb.AUDIENCES:
+        raise HTTPException(400, f"audience must be one of {cb.AUDIENCES}")
+    if body.style not in cb.STYLES:
+        raise HTTPException(400, f"style must be one of {cb.STYLES}")
+    if not (10 <= body.page_count <= 50):
+        raise HTTPException(400, "page_count must be 10-50")
+    from core import accounts as _acct
+    token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
+    user = await _acct.user_for_token(token) if token else None
+    if user is None and settings.REQUIRE_AUTH_FOR_CLIPS:
+        raise HTTPException(401, "Log in first")
+    if user is not None and not user.is_admin:
+        limit = cb.BOOK_LIMITS.get(user.plan, 1)
+        if cb.count_books_this_month(user.id) >= limit:
+            raise HTTPException(402, f"{user.plan.title()} plan limit reached "
+                                f"({limit} coloring books/month) — upgrade for more")
+    meta = cb.create_book(theme, body.audience, body.style, body.page_count,
+                          (body.title or "").strip(), user.id if user else None)
+    return cb.public_book(meta)
+
+
+@app.get("/coloring-books/{book_id}")
+async def coloring_book_status(book_id: str):
+    from services import coloring_book as cb
+    meta = cb.load_book(book_id)
+    if not meta:
+        raise HTTPException(404, "Coloring book not found")
+    return cb.public_book(meta)
+
+
+@app.get("/coloring-books/{book_id}/pdf")
+async def coloring_book_pdf(book_id: str):
+    from services import coloring_book as cb
+    meta = cb.load_book(book_id)
+    if not meta:
+        raise HTTPException(404, "Coloring book not found")
+    pdf = cb.books_dir() / book_id / "book.pdf"
+    if meta.get("status") != "done" or not pdf.exists():
+        raise HTTPException(409, f"Book not ready (status: {meta.get('status')})")
+    safe = "".join(c if c.isalnum() or c in " -_" else "" for c in meta["title"]).strip() or "coloring-book"
+    return FileResponse(pdf, media_type="application/pdf",
+                        filename=f"{safe}.pdf")
+
+
 # ── Accounts + BYOK vault ───────────────────────────────────────
 from fastapi import Header
 from core import accounts as acct_mod

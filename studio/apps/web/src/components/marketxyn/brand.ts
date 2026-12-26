@@ -23,7 +23,8 @@ export type MxStudioId =
   | "settings"
   | "publish"
   | "products"
-  | "brand";
+  | "brand"
+  | "coloring";
 
 export type MxNavItem = {
   id: MxStudioId;
@@ -89,6 +90,14 @@ export const MX_NAV: MxNavItem[] = [
     icon: "▦",
     section: "produce",
     blurb: "Coloring books, guides — with your brand assets.",
+    native: true,
+  },
+  {
+    id: "coloring",
+    label: "Coloring Book",
+    icon: "🎨",
+    section: "produce",
+    blurb: "Theme → printable coloring book PDF, 10-50 pages.",
     native: true,
   },
   {
