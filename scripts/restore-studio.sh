@@ -34,12 +34,15 @@ for src in "${SOURCES[@]}"; do
 done
 [ -n "$ok" ] || { echo "Could not fetch OpenReel from any source." >&2; exit 1; }
 
-# Upstream tree first (minus its .git and the icons/ dump the studio
-# build does not use), then the Fookin Clipped overlay on top.
+# Upstream tree first (minus its .git and the top-level icons/ dump the
+# studio build does not use), then the Fookin Clipped overlay on top.
+# NOTE: exclude must be ./icons only — a bare --exclude=icons matches at
+# any depth and strips apps/web/src/icons (lucide-compat etc.) and
+# apps/web/public/icons, breaking the TypeScript build.
 mkdir -p studio "$TMP/overlay"
 # Stash the overlay, lay down upstream, then re-apply the overlay on top
 # (3 overlay files modify upstream files: index.html, manifest, main.tsx).
 cp -a studio/. "$TMP/overlay/"
-( cd "$TMP/openreel" && tar cf - --exclude=.git --exclude=icons . ) | ( cd studio && tar xf - )
+( cd "$TMP/openreel" && tar cf - --exclude=.git --exclude=./icons . ) | ( cd studio && tar xf - )
 cp -a "$TMP/overlay/." studio/
 echo "Restored. Next: cd studio && pnpm install && pnpm --filter @openreel/web dev"
