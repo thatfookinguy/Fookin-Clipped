@@ -14,7 +14,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 from typing import Optional as Opt
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks
+from fastapi import FastAPI, UploadFile, File, Form, Header, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from loguru import logger
@@ -63,6 +63,10 @@ async def lifespan(app: FastAPI):
     from core.database import init_db
     import core.accounts  # noqa: F401  (registers user/vault tables)
     await init_db()
+    from core.accounts import ensure_owner
+    _owner = await ensure_owner()
+    if _owner:
+        logger.success(f"Owner account ready: {_owner} (admin, unlimited)")
     await production_queue.initialize()
     await worker_pool.start()
     sched_task = asyncio.create_task(publishing_service.scheduler_loop())
@@ -225,11 +229,32 @@ def run():
 
 
 # ── Clipping ───────────────────────────────────────────────────
+async def _clip_gate(authorization: str):
+    """Enforce plan clip limits for logged-in users; owner/admin unlimited.
+
+    Anonymous requests pass only while REQUIRE_AUTH_FOR_CLIPS is false
+    (desk login UI not wired yet). Returns user or None.
+    """
+    from core import accounts as _acct
+    token = (authorization or "").replace("Bearer ", "").strip()
+    user = await _acct.user_for_token(token) if token else None
+    if user is None:
+        if settings.REQUIRE_AUTH_FOR_CLIPS:
+            raise HTTPException(401, "Log in first")
+        return None
+    try:
+        await _acct.check_and_count_clip(user)
+    except ValueError as e:
+        raise HTTPException(402, str(e))
+    return user
+
+
 @app.post("/clips", response_model=JobResponse, status_code=201)
-async def create_clip(payload: ClipCreate):
+async def create_clip(payload: ClipCreate, authorization: str = Header(default="")):
     """Ingest a video (URL or server path), extract highlights, export 15–30s clip + package."""
     if not payload.source_url and not payload.source_path:
         raise HTTPException(400, "source_url or source_path is required")
+    _user = await _clip_gate(authorization)
     title = payload.title or "Highlight Clip"
     meta = {
         "job_type": "clip",
@@ -244,7 +269,7 @@ async def create_clip(payload: ClipCreate):
     job_payload = JobCreate(
         title=title,
         prompt=f"clip:{payload.source_url or payload.source_path}",
-        priority=payload.priority or JobPriority.NORMAL,
+        priority=(JobPriority.HIGH if _user and (_user.is_admin or _user.plan == 'pro') and payload.priority == JobPriority.NORMAL else payload.priority),
         resolution=payload.resolution or "1080x1920",
         voice=payload.voice,
         target_duration=payload.target_duration_max,
@@ -278,6 +303,7 @@ async def create_clip_upload(
     target_duration_max: float = Form(30.0),
     add_voiceover: bool = Form(False),
     voice: str = Form(None),
+    authorization: str = Header(default=""),
 ):
     """Upload a video file and queue a highlight clip job."""
     uploads = settings.JOBS_DIR / "_uploads"
@@ -298,7 +324,7 @@ async def create_clip_upload(
         voice=voice,
         niche=niche,
     )
-    return await create_clip(payload)
+    return await create_clip(payload, authorization)
 
 
 # ── Accounts + BYOK vault ───────────────────────────────────────
@@ -592,11 +618,11 @@ def _v1_job(job) -> dict:
             "result": {"video_url": f"/v1/jobs/{job.id}/video"} if job.video_path else None}
 
 @app.post("/v1/clips", status_code=201)
-async def v1_create_clip(payload: V1ClipIn):
+async def v1_create_clip(payload: V1ClipIn, authorization: str = Header(default="")):
     from models.schemas import ClipCreate as _CC
     job = await create_clip(_CC(source_url=payload.url, max_highlights=payload.max_clips or 5,
         target_duration_min=max(5.0, (payload.target_seconds or 30) * 0.5),
-        target_duration_max=payload.target_seconds or 30, niche=payload.style))
+        target_duration_max=payload.target_seconds or 30, niche=payload.style), authorization)
     return {"job_id": job.id}
 
 @app.get("/v1/jobs/{job_id}")

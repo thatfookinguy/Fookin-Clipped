@@ -74,3 +74,24 @@ clipping itself works with no keys (local whisper, edge voice).
   and we call its public API — set `POSTIZ_API_URL` + `POSTIZ_API_KEY` in the
   engine .env, connect channels inside Postiz, then finished clips schedule
   across TikTok/YouTube/Instagram/X/etc. from one call.
+
+
+## Owner account (unlimited)
+
+Set in the engine server `.env` only (never commit, never chat):
+
+```
+OWNER_EMAIL=you@example.com
+OWNER_PASSWORD=<invent a strong password>
+```
+
+Restart the engine (`git pull`, then restart the compose service on EC2).
+On startup the owner is created — or promoted if that email already
+registered — as admin + Pro: unlimited clips, all plan features,
+priority rendering. `OWNER_RESET_PASSWORD=true` resets the password to
+`OWNER_PASSWORD` on next startup (set it back to `false` after).
+Log in via `POST /auth/login`; `GET /auth/me` shows
+`is_admin: true, unlimited: true, clip_limit: null`.
+Plan limits (Free 3 / Creator 100 / Pro 300 clips/mo) are enforced on
+clip creation for logged-in users. Set `REQUIRE_AUTH_FOR_CLIPS=true`
+once desk login is wired to require an account for every clip.

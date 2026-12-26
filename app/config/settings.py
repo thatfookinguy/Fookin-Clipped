@@ -50,12 +50,22 @@ class Settings(BaseSettings):
     CLIPSAI_ENABLED: bool = False
     # Modal GPU transcription (see modal_worker.py); empty = local CPU whisper
     MODAL_TRANSCRIBE_URL: str = ""
+    # Modal proxy-auth token for the worker endpoint (env only, never chat)
+    MODAL_PROXY_KEY: str = ""
+    MODAL_PROXY_SECRET: str = ""
     # Caption style preset: hormozi (yellow) | beast (green) | clean (white) | neon (cyan)
     CAPTION_STYLE: str = "hormozi"
     # Encrypts users' bring-your-own API keys at rest (Fernet). Env only.
     VAULT_ENCRYPTION_KEY: str = ""
     STRIPE_SECRET_KEY: str = ""
     STRIPE_WEBHOOK_SECRET: str = ""
+    # Owner/admin account seeded from env only (never hardcode, never chat)
+    OWNER_EMAIL: str = ""
+    OWNER_PASSWORD: str = ""
+    OWNER_RESET_PASSWORD: bool = False
+    # When true, clip creation requires a logged-in account (plan limits enforced).
+    # Default false until desk login UI is wired; logged-in users are always counted.
+    REQUIRE_AUTH_FOR_CLIPS: bool = False
     HUGGINGFACE_TOKEN: str = ""  # only for ClipsAI speaker reframing
 
     # === Voiceover ===

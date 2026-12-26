@@ -116,10 +116,42 @@ async def _new_session(s, user: User) -> Dict[str, Any]:
 
 
 def public_user(user: User) -> Dict[str, Any]:
-    return {"id": user.id, "email": user.email, "plan": user.plan,
+    admin = bool(user.is_admin)
+    return {"id": user.id, "email": user.email,
+            "plan": "pro" if admin else user.plan,
             "clips_used_month": user.clips_used_month,
-            "clip_limit": PLAN_CLIP_LIMITS.get(user.plan, 3),
-            "is_admin": bool(user.is_admin)}
+            "clip_limit": None if admin else PLAN_CLIP_LIMITS.get(user.plan, 3),
+            "unlimited": admin,
+            "is_admin": admin}
+
+
+async def ensure_owner() -> Optional[str]:
+    """Seed/promote the owner account from OWNER_EMAIL/OWNER_PASSWORD env.
+
+    Created on startup if absent; promoted to admin+pro if it already
+    exists (password untouched unless OWNER_RESET_PASSWORD=true).
+    Returns owner email or None. Never logs the password.
+    """
+    email = (getattr(settings, "OWNER_EMAIL", "") or "").strip().lower()
+    password = getattr(settings, "OWNER_PASSWORD", "") or ""
+    if not email or "@" not in email:
+        return None
+    async with AsyncSessionLocal() as s:
+        user = (await s.execute(select(User).where(User.email == email))).scalar_one_or_none()
+        if user is None:
+            if len(password) < 8:
+                return None
+            user = User(id=str(uuid.uuid4()), email=email,
+                        password_hash=_hash_password(password),
+                        plan="pro", is_admin=True)
+            s.add(user)
+        else:
+            user.is_admin = True
+            user.plan = "pro"
+            if getattr(settings, "OWNER_RESET_PASSWORD", False) and len(password) >= 8:
+                user.password_hash = _hash_password(password)
+        await s.commit()
+        return email
 
 
 async def user_for_token(token: str) -> Optional[User]:
