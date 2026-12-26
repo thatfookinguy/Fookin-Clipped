@@ -16,9 +16,40 @@ SOURCES=(
   "https://github.com/Augani/openreel-video.git"
 )
 
+# Rebrand user-visible OpenReel strings to Fookin Clipped. Upstream files
+# are not duplicated in the overlay, so this runs on the restored tree
+# (idempotent). Only standalone "OpenReel" is replaced — internal
+# identifiers (window.openreel, @openreel/web, OpenReelLogo, .oreel
+# extensions) are untouched. MIT attribution stays in the About dialog.
+rebrand_studio() {
+  local src=studio/apps/web/src
+  grep -rlE 'OpenReel([^A-Za-z0-9_]|$)|Open Reel Video' "$src" \
+      --include='*.ts' --include='*.tsx' 2>/dev/null \
+    | grep -v 'components/marketxyn/' | grep -v '\.test\.' \
+    | xargs -r perl -i -pe \
+        's/Open Reel Video/Fookin Clipped/g; s/OpenReel(?![A-Za-z0-9_])/Fookin Clipped/g'
+  # Welcome screen: tagline + mascot mark instead of the upstream logo.
+  local welcome="$src/components/welcome/WelcomeScreen.tsx"
+  perl -i -pe 's/From idea to export\./Good clips. Zero filter./' "$welcome"
+  perl -i -pe 's{<OpenReelLogo className="w-full h-full" />}{<img src={MASCOT_MARK} alt="Fookin Clipped mascot" className="w-full h-full rounded-full object-cover" />}' "$welcome"
+  # Drop the now-unused upstream logo component (tsc noUnusedLocals).
+  perl -0777 -i -pe 's/const OpenReelLogo:.*?^\)\;\n//ms' "$welcome"
+  grep -q 'MASCOT_MARK' "$welcome" && ! grep -q 'mascot-mark' "$welcome" && \
+    perl -i -pe 's{^(import \{ useT \} from "\@openreel/i18n/react";)$}{$1\nimport { MASCOT_MARK } from "../marketxyn/mascot-mark";}' "$welcome"
+  # About: tagline + keep the MIT/OpenReel attribution (restore it after
+  # the generic pass so re-runs stay correct).
+  local about="$src/components/editor/AboutDialog.tsx"
+  perl -i -pe 's/An open source video editor for the browser and desktop\./Good clips. Zero filter. Built on the open-source OpenReel editor (MIT)./' "$about"
+  perl -i -pe 's/Built on the open-source Fookin Clipped editor/Built on the open-source OpenReel editor/' "$about"
+  # Purple accent tokens (was upstream emerald) in the editor theme.
+  perl -i -pe 's/#10b981/#a855f7/g; s/#059669/#9333ea/g; s/rgba\(16, 185, 129,/rgba(168, 85, 247,/g; s/#e6f9f1/#f3e8ff/g; s/--ring: 160 84% 39%/--ring: 271 81% 56%/g; s/--ring: 158 64% 52%/--ring: 271 91% 65%/g; s/oklch\(0\.30 0\.03 162\)/oklch(0.30 0.08 305)/g' \
+    "$src/index.css"
+}
+
 if [ -f studio/package.json ] && [ -d studio/apps/web/src/components/editor ]; then
   # Still strip the upstream SPA _redirects (see below) on re-runs.
   rm -f studio/apps/web/public/_redirects
+  rebrand_studio
   echo "studio/ already looks restored. Nothing to do."
   exit 0
 fi
@@ -53,4 +84,5 @@ cp -a "$TMP/overlay/." studio/
 # handled by assets.not_found_handling in wrangler-app.jsonc instead.
 # public/_headers (COOP/COEP) is supported by Workers assets and stays.
 rm -f studio/apps/web/public/_redirects
+rebrand_studio
 echo "Restored. Next: cd studio && pnpm install && pnpm --filter @openreel/web dev"

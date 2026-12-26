@@ -2,14 +2,14 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,500&family=JetBrains+Mono:wght@400;500&display=swap");
 
 :root {
-  --mx-bg: #0b0f17;
-  --mx-panel: #121826;
-  --mx-panel-2: #1a2233;
-  --mx-line: #2a3548;
-  --mx-text: #e8eef8;
-  --mx-muted: #8b9bb4;
-  --mx-accent: #5b8cff;
-  --mx-accent-2: #3dd6c6;
+  --mx-bg: #07030d;
+  --mx-panel: #140a24;
+  --mx-panel-2: #1d0f38;
+  --mx-line: #3b1d63;
+  --mx-text: #f7f2ff;
+  --mx-muted: #c4b5e0;
+  --mx-accent: #a855f7;
+  --mx-accent-2: #e879f9;
   --mx-danger: #ff6b7a;
   --mx-radius: 14px;
   --mx-font: "DM Sans", system-ui, sans-serif;
@@ -25,8 +25,13 @@
 
 .mx-shell {
   display: flex;
-  min-height: 100vh;
-  min-height: 100dvh;
+  /* Fixed height (not min-height): body is overflow:hidden for the editor,
+     so a min-height shell grows past the viewport on phones and the
+     bottom of every studio is clipped with no way to scroll to it.
+     With a fixed shell height, .mx-main is the scroll container. */
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--mx-bg);
   color: var(--mx-text);
   font-family: var(--mx-font);
@@ -92,19 +97,38 @@
 }
 .mx-rail-item:hover { background: var(--mx-panel-2); }
 .mx-rail-item.active {
-  background: linear-gradient(135deg, rgba(91,140,255,0.2), rgba(61,214,198,0.12));
-  box-shadow: inset 0 0 0 1px rgba(91,140,255,0.35);
+  background: linear-gradient(135deg, rgba(168,85,247,0.2), rgba(232,121,249,0.12));
+  box-shadow: inset 0 0 0 1px rgba(168,85,247,0.35);
 }
 .mx-rail-icon { width: 1.25em; text-align: center; opacity: 0.9; }
 
 .mx-main {
   flex: 1;
   min-width: 0;
-  overflow: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   /* Top safe area for status bar / notch when no side rail padding applies to content */
   padding-top: var(--mx-safe-top);
 }
 .mx-main-inner { padding: 24px 28px 48px; max-width: 1100px; }
+.mx-rail { overflow-y: auto; }
+
+/* Timeline bay: the editor root is h-screen/w-screen upstream, which
+   overflows the bay (and the phone) on both axes. Constrain it to a
+   bay sized to the visible main area; editor panels keep internal
+   scroll, and .mx-main scrolls if the bay is taller than the screen. */
+.mx-timeline-bay {
+  height: calc(100dvh - 72px);
+  min-height: 480px;
+  width: 100%;
+}
+.mx-timeline-bay > div {
+  height: 100% !important;
+  width: 100% !important;
+}
 
 /* Home / desk */
 .mx-home-hero {
@@ -201,7 +225,7 @@
 .mx-nav-card:hover { border-color: var(--mx-accent); }
 .mx-nav-card--active {
   border-color: var(--mx-accent);
-  background: linear-gradient(135deg, rgba(91,140,255,0.15), rgba(61,214,198,0.08));
+  background: linear-gradient(135deg, rgba(168,85,247,0.15), rgba(232,121,249,0.08));
 }
 .mx-nav-icon { font-size: 18px; }
 .mx-nav-label { font-weight: 700; font-size: 14px; }
@@ -241,8 +265,8 @@
 }
 .mx-op-msg.user {
   align-self: flex-end;
-  background: rgba(91,140,255,0.2);
-  border: 1px solid rgba(91,140,255,0.35);
+  background: rgba(168,85,247,0.2);
+  border: 1px solid rgba(168,85,247,0.35);
 }
 .mx-op-msg.assistant {
   align-self: flex-start;
@@ -402,6 +426,11 @@
     max-width: none;
   }
 
+  .mx-timeline-bay {
+    height: calc(100dvh - var(--mx-tabbar-h) - var(--mx-safe-bottom) - 72px);
+    min-height: 420px;
+  }
+
   .mx-home-hero {
     gap: 12px;
     margin-bottom: 18px;
@@ -460,7 +489,7 @@
   }
   .mx-tab.active {
     color: var(--mx-text);
-    background: linear-gradient(135deg, rgba(91,140,255,0.18), rgba(61,214,198,0.1));
+    background: linear-gradient(135deg, rgba(168,85,247,0.18), rgba(232,121,249,0.1));
   }
   .mx-tab-icon { font-size: 18px; line-height: 1.2; }
   .mx-tab-label {
@@ -503,3 +532,16 @@
     gap: 10px;
   }
 }
+
+/* Feature showcase (desk home) */
+.mx-features { margin: 28px 0; }
+.mx-features h2 { margin: 0 0 8px; font-size: 22px; }
+.mx-features-lede { color: var(--mx-muted); line-height: 1.55; margin: 0 0 16px; max-width: 720px; }
+.mx-features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.mx-feature-card {
+  display: flex; flex-direction: column; gap: 4px;
+  background: var(--mx-panel); border: 1px solid var(--mx-line);
+  border-radius: var(--mx-radius); padding: 16px;
+}
+.mx-features-note { color: var(--mx-muted); font-size: 13px; margin-top: 14px; }
+.mx-features-note a { color: #c084fc; font-weight: 700; }

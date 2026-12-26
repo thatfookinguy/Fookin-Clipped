@@ -93,6 +93,42 @@ export function MarketXynHome({ onNavigate, onDeskPrompt }: Props) {
         </section>
       )}
 
+      <section className="mx-features" aria-label="What Fookin Clipped does">
+        <h2>Good clips. Zero filter.</h2>
+        <p className="mx-features-lede">
+          One long video becomes up to 5 ranked vertical shorts plus a
+          highlight reel — karaoke captions in 4 styles, hook title burned
+          into the first 3.5 seconds, face-aware crop, silence trimmed,
+          loudness at -14 LUFS. Then brand it, schedule it to TikTok,
+          Instagram, Facebook, YouTube and X, or finish it by hand in the
+          timeline bay. Bring your own API keys in the encrypted vault.
+        </p>
+        <div className="mx-features-grid">
+          {[
+            ["🎬", "5 ranked shorts", "Plus a highlight reel, from one long video or URL"],
+            ["💬", "Karaoke captions", "4 styles, word-by-word, hook title up front"],
+            ["📅", "5-platform scheduler", "TikTok · Instagram · Facebook · YouTube · X"],
+            ["🎨", "Brand kit + ad pack", "Your look and offers baked into every clip"],
+            ["🔐", "BYOK vault", "Your keys, encrypted, your limits"],
+            ["✂️", "Real editor", "Full timeline bay when a clip needs a human"],
+          ].map(([icon, title, blurb]) => (
+            <div key={title} className="mx-feature-card">
+              <span className="mx-nav-icon">{icon}</span>
+              <span className="mx-nav-label">{title}</span>
+              <span className="mx-nav-blurb">{blurb}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mx-features-note">
+          See how it stacks up against Opus Clip, Klap and Submagic:{" "}
+          <a href="https://fookinclipped.com/#compare" target="_blank" rel="noreferrer">
+            fookinclipped.com
+          </a>
+          . Paid checkout opening soon; posting for other accounts pending
+          platform approvals.
+        </p>
+      </section>
+
       <section className="mx-nav-grid">
         {MX_NAV.filter((n) => n.id !== "home").map((item) => (
           <button

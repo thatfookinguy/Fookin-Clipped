@@ -1,6 +1,6 @@
 /**
  * Fookin Clipped — single product shell.
- * OpenReel timeline lives only inside Timeline bay.
+ * Fookin Clipped timeline lives only inside Timeline bay.
  * User brands (logos/clips) live in Brand kit — separate from product chrome.
  */
 import { lazy, Suspense, useCallback, useState } from "react";
@@ -23,7 +23,7 @@ const OpenReelApp = lazy(() => import("./App"));
 function TimelineBay() {
   return (
     <Suspense fallback={<TimelineBaySkeleton />}>
-      <div style={{ height: "100%", minHeight: "100%" }}>
+      <div className="mx-timeline-bay">
         <OpenReelApp />
       </div>
     </Suspense>
