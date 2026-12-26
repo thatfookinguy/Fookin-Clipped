@@ -92,13 +92,16 @@
   .scroll-cue{display:inline-block;margin-top:22px;color:var(--accent2);font-weight:800;text-decoration:none;animation:cue 1.6s ease-in-out infinite}
   @keyframes cue{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
   @media (prefers-reduced-motion:reduce){.scroll-cue{animation:none}}
+  td.none{color:#8b7fa8}
   @media (max-width:640px){
     .table-wrap{overflow-x:visible}
-    table{min-width:0}
+    table{min-width:0;font-size:.92rem}
     tr:first-child{display:none}
-    tr{display:block;border-bottom:2px solid var(--line);padding:8px 0}
-    td{display:block;border-bottom:0;padding:6px 16px}
-    td:first-child{font-size:1.02rem;padding-top:12px}
+    tr{display:block;border-bottom:2px solid var(--line);padding:10px 14px 12px}
+    td{display:flex;gap:8px;align-items:baseline;border-bottom:0;padding:3px 0;line-height:1.35}
+    td:first-child{display:block;font-size:1.05rem;padding:0 0 7px}
+    td[data-label]::before{content:attr(data-label)":";flex:0 0 108px;font-weight:800;color:var(--text);font-size:.82rem;text-transform:uppercase;letter-spacing:.02em}
+    td.us[data-label]::before{color:var(--accent2)}
   }
   @media (max-width:560px){.logo span.txt{display:none}.btn.small{padding:9px 13px}}
 </style>
@@ -138,20 +141,14 @@
     <p class="lede">Not just an auto-clipper. The whole pipeline — find it, cut it, caption it, brand it, schedule it, post it — in one studio.</p>
   </section>
   <section class="grid" style="padding-top:8px">
-    <div class="card"><h3>Up to 5 ranked shorts</h3><p>One long video becomes up to five separate 9:16 clips, ranked by strength, plus a combined highlight reel.</p></div>
-    <div class="card"><h3>Karaoke captions</h3><p>Word-by-word burned-in captions in bold presets, with a hook title up front so the first seconds do the work.</p></div>
-    <div class="card"><h3>Hook-first cuts</h3><p>Silence trimmed, loudness normalized, face-aware vertical crop. The clip starts where it gets good, not where the file starts.</p></div>
-    <div class="card"><h3>Titles &amp; hashtags</h3><p>Each short comes packaged with a title and hashtags, ready to post instead of sitting in a downloads folder.</p></div>
-    <div class="card"><h3>4 caption styles</h3><p>Hormozi yellow, Beast green, Clean white or Neon cyan — karaoke word-by-word highlight in the style your audience already reads.</p></div>
-    <div class="card"><h3>Hook title, first 3.5s</h3><p>An AI hook title burned in at the top for the opening seconds — the part that decides whether anyone stays.</p></div>
-    <div class="card"><h3>Face-aware crop</h3><p>Vertical reframing follows the speaker instead of blindly center-cropping heads out of the shot.</p></div>
-    <div class="card"><h3>Silence trim + loudness</h3><p>Dead air cut, audio normalized to -14 LUFS — the level TikTok, Reels and Shorts expect, no volume jump between clips.</p></div>
-    <div class="card"><h3>URL import</h3><p>Paste a link to your own video and clip straight from it, or upload the file. Your content, your call.</p></div>
-    <div class="card"><h3>Highlight reel</h3><p>Alongside the individual ranked shorts you get a combined highlight reel — one more post from the same source.</p></div>
+    <div class="card"><h3>Up to 5 ranked shorts + reel</h3><p>One long video becomes up to five separate 9:16 clips ranked by strength, plus a combined highlight reel — six posts from one source.</p></div>
+    <div class="card"><h3>Karaoke captions, 4 styles</h3><p>Word-by-word burned-in captions — Hormozi, Beast, Clean or Neon — with an AI hook title burned in for the first 3.5 seconds.</p></div>
+    <div class="card"><h3>Hook-first cuts</h3><p>Silence trimmed, loudness normalized to -14 LUFS, face-aware vertical crop. The clip starts where it gets good.</p></div>
+    <div class="card"><h3>Upload or paste a URL</h3><p>Drop in a file or link your own video and clip straight from it. Podcast, stream, interview, gameplay.</p></div>
+    <div class="card"><h3>Titles &amp; hashtags included</h3><p>Every short comes packaged ready to post, not sitting unnamed in a downloads folder.</p></div>
     <div class="card"><h3>Scheduler, 5 platforms</h3><p>Queue clips to TikTok, Instagram, Facebook, YouTube and X from one calendar instead of five apps.</p></div>
     <div class="card"><h3>Brand kit + ad pack</h3><p>Your colors, captions and offers baked into every clip, plus ad-ready variants — not just raw cuts.</p></div>
-    <div class="card"><h3>BYOK vault</h3><p>Bring your own API keys, stored encrypted in a locked vault. Your keys, your limits, no markup games.</p></div>
-    <div class="card"><h3>Real editor desk</h3><p>Not just an auto-clipper: a full timeline editor in the browser when a clip deserves a human touch.</p></div>
+    <div class="card"><h3>BYOK vault + real editor</h3><p>Bring your own API keys in an encrypted vault, and finish any clip in a full timeline editor right in the browser.</p></div>
   </section>
 
 <section class="compare" id="compare">
@@ -159,14 +156,14 @@
     <p class="lede">They clip. We clip, package, brand, schedule and hand you a real editor — for less than their mid tiers. Prices below are their typical published plans as of December 2026; check their sites for current offers.</p>
     <div class="table-wrap"><table>
       <tr><th></th><th class="us">Fookin Clipped</th><th>Opus Clip</th><th>Klap</th><th>Submagic</th></tr>
-      <tr><td>Creator price</td><td class="us">$19.99/mo · 100 clips</td><td>~$15/mo Starter (source-minute credits) · ~$29/mo Pro</td><td>~$29/mo Basic · 100 clips</td><td>~$19/mo Starter · 15 renders</td></tr>
-      <tr><td>Pro price</td><td class="us">$29.99/mo · 300 clips</td><td>~$29/mo · 300 credits</td><td>~$59–79/mo · 300 clips</td><td>~$39/mo · 40 videos</td></tr>
-      <tr><td>Ranked shorts per video</td><td class="us">Up to 5 + highlight reel</td><td>Multiple clips</td><td>Multiple clips</td><td>Caption-focused</td></tr>
-      <tr><td>Karaoke captions + hook title</td><td class="us">✓ 4 styles, hook burned in</td><td>✓ captions</td><td>✓ captions</td><td>✓ captions (their specialty)</td></tr>
-      <tr><td>Scheduling</td><td class="us">TikTok, IG, FB, YouTube, X</td><td>Typically Pro tier</td><td>Typically higher tiers</td><td>—</td></tr>
-      <tr><td>Brand kit + ad pack</td><td class="us">✓ Pro</td><td>Brand templates</td><td>—</td><td>—</td></tr>
-      <tr><td>Full timeline editor</td><td class="us">✓ built in</td><td>Light editor</td><td>Light editor</td><td>—</td></tr>
-      <tr><td>Bring your own keys</td><td class="us">✓ encrypted vault</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Creator price</td><td data-label="Fookin Clipped" class="us">$19.99/mo · 100 clips</td><td data-label="Opus Clip">~$15/mo Starter (source-minute credits) · ~$29/mo Pro</td><td data-label="Klap">~$29/mo Basic · 100 clips</td><td data-label="Submagic">~$19/mo Starter · 15 renders</td></tr>
+      <tr><td>Pro price</td><td data-label="Fookin Clipped" class="us">$29.99/mo · 300 clips</td><td data-label="Opus Clip">~$29/mo · 300 credits</td><td data-label="Klap">~$59–79/mo · 300 clips</td><td data-label="Submagic">~$39/mo · 40 videos</td></tr>
+      <tr><td>Ranked shorts per video</td><td data-label="Fookin Clipped" class="us">Up to 5 + highlight reel</td><td data-label="Opus Clip">Multiple clips</td><td data-label="Klap">Multiple clips</td><td data-label="Submagic">Caption-focused</td></tr>
+      <tr><td>Karaoke captions + hook title</td><td data-label="Fookin Clipped" class="us">✓ 4 styles, hook burned in</td><td data-label="Opus Clip">✓ captions</td><td data-label="Klap">✓ captions</td><td data-label="Submagic">✓ captions (their specialty)</td></tr>
+      <tr><td>Scheduling</td><td data-label="Fookin Clipped" class="us">TikTok, IG, FB, YouTube, X</td><td data-label="Opus Clip">Typically Pro tier</td><td data-label="Klap">Typically higher tiers</td><td data-label="Submagic" class="none">Not offered</td></tr>
+      <tr><td>Brand kit + ad pack</td><td data-label="Fookin Clipped" class="us">✓ Pro</td><td data-label="Opus Clip">Brand templates</td><td data-label="Klap" class="none">Not offered</td><td data-label="Submagic" class="none">Not offered</td></tr>
+      <tr><td>Full timeline editor</td><td data-label="Fookin Clipped" class="us">✓ built in</td><td data-label="Opus Clip">Light editor</td><td data-label="Klap">Light editor</td><td data-label="Submagic" class="none">Not offered</td></tr>
+      <tr><td>Bring your own keys</td><td data-label="Fookin Clipped" class="us">✓ encrypted vault</td><td data-label="Opus Clip" class="none">Not offered</td><td data-label="Klap" class="none">Not offered</td><td data-label="Submagic" class="none">Not offered</td></tr>
     </table></div>
     <p class="fineprint">Honest fine print: paid checkout is opening soon, and posting to other people's accounts is pending platform approvals — download-and-post works today, your own connected accounts work as approvals land.</p>
   </section>
