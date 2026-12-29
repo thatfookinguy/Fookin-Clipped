@@ -119,7 +119,8 @@ async def _page_prompts(meta: Dict[str, Any]) -> List[str]:
     aud = "for young kids, simple and friendly" if meta["audience"] == "kids" \
         else "for adults, relaxing and detailed"
     base = (f"black and white coloring book page, {style_line}, {aud}, "
-            f"pure white background, no shading, no gray, no text")
+            f"pure white background, no shading, no gray, no text, "
+            f"no brand logos, no trademarks, no branded clothing or shoes")
     # Real AI prompts when OpenRouter key present
     if getattr(settings, "OPENROUTER_API_KEY", None):
         try:

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { AccountPanel, planLabel, useMxAccount } from "./AccountPanel";
 import { MarketXynHome } from "./MarketXynHome";
 import { MarketXynLogo } from "./MarketXynLogo";
 import { MX_BRAND, MX_NAV, type MxStudioId } from "./brand";
@@ -55,6 +56,7 @@ export function MarketXynShell({
   renderColoring,
 }: Props) {
   const [studio, setStudio] = useState<MxStudioId>(initialStudio);
+  const account = useMxAccount();
   const [moreOpen, setMoreOpen] = useState(false);
   const isPhone = useIsPhone();
   const go = useCallback((id: MxStudioId) => {
@@ -86,6 +88,8 @@ export function MarketXynShell({
         return renderEditor?.() ?? <Placeholder name="Timeline bay" />;
       case "coloring":
         return renderColoring?.() ?? <Placeholder name="Coloring Book" />;
+      case "account":
+        return <AccountPanel account={account} />;
       case "settings":
         return renderSettings?.() ?? <Placeholder name="Control room" />;
       default:
@@ -135,6 +139,31 @@ export function MarketXynShell({
             </div>
           );
         })}
+
+        <button
+          type="button"
+          className={
+            "mx-rail-account" + (studio === "account" ? " active" : "")
+          }
+          onClick={() => go("account")}
+          title="Account"
+        >
+          <span className="mx-rail-icon">👤</span>
+          <span className="mx-rail-account-text">
+            <strong>
+              {account.status === "in" && account.user
+                ? account.user.email
+                : account.status === "checking"
+                  ? "Checking login…"
+                  : "Log in"}
+            </strong>
+            <span>
+              {account.status === "in" && account.user
+                ? planLabel(account.user)
+                : "Your plan & usage"}
+            </span>
+          </span>
+        </button>
       </aside>
 
       <main className="mx-main">

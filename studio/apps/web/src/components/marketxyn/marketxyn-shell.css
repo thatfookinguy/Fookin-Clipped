@@ -545,3 +545,173 @@
 }
 .mx-features-note { color: var(--mx-muted); font-size: 13px; margin-top: 14px; }
 .mx-features-note a { color: #c084fc; font-weight: 700; }
+
+/* Account (login / register) */
+.mx-rail-account {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--mx-line);
+  background: var(--mx-panel-2);
+  color: var(--mx-text);
+  padding: 10px;
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.mx-rail-account:hover { border-color: var(--mx-accent); }
+.mx-rail-account.active {
+  background: linear-gradient(135deg, rgba(168,85,247,0.2), rgba(232,121,249,0.12));
+  border-color: rgba(168,85,247,0.5);
+}
+.mx-rail-account-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.mx-rail-account-text strong {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mx-rail-account-text span { font-size: 11px; color: var(--mx-muted); }
+
+.mx-account { max-width: 440px; margin: 0 auto; padding-bottom: 40px; }
+.mx-account-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.mx-account-mark {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--mx-accent);
+  flex-shrink: 0;
+}
+.mx-account-head h2 { margin: 0; font-size: 24px; }
+.mx-account-head p {
+  margin: 2px 0 0;
+  color: var(--mx-accent-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mx-account-card {
+  border: 1px solid var(--mx-line);
+  background: var(--mx-panel);
+  border-radius: var(--mx-radius);
+  padding: 18px;
+  margin-bottom: 18px;
+}
+.mx-account-signed {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mx-accent-2);
+  font-weight: 700;
+}
+.mx-account-email {
+  margin: 6px 0 2px;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.mx-account-plan { margin: 0 0 16px; color: var(--mx-muted); font-size: 14px; }
+.mx-account-logout { min-height: 44px; }
+.mx-account-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.mx-account-row .mx-btn { min-height: 44px; }
+.mx-account-note { color: var(--mx-muted); font-size: 13px; line-height: 1.55; }
+.mx-account-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--mx-line);
+  border-radius: 12px;
+  background: var(--mx-panel);
+  margin-bottom: 18px;
+}
+.mx-account-tabs button {
+  border: none;
+  background: transparent;
+  color: var(--mx-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.mx-account-tabs button.active {
+  color: #fff;
+  background: linear-gradient(90deg, #a855f7, #d946ef);
+}
+.mx-account-form label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 14px;
+}
+.mx-account-form input {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--mx-line);
+  background: var(--mx-panel);
+  color: var(--mx-text);
+  padding: 0 14px;
+  font-size: 16px; /* avoid iOS zoom on focus */
+  box-sizing: border-box;
+}
+.mx-account-form input:focus {
+  outline: 2px solid rgba(168,85,247,0.55);
+  border-color: var(--mx-accent);
+}
+.mx-account-password { position: relative; display: block; }
+.mx-account-password input { padding-right: 64px; }
+.mx-account-show {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-top: 3px;
+  border: none;
+  background: transparent;
+  color: var(--mx-accent-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 40px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.mx-account-error {
+  color: #f87171;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 14px 0 0;
+}
+.mx-account-submit {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(90deg, #a855f7, #d946ef);
+  cursor: pointer;
+}
+.mx-account-submit:disabled { opacity: 0.5; cursor: not-allowed; }

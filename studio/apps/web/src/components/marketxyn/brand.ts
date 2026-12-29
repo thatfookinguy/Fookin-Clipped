@@ -24,7 +24,8 @@ export type MxStudioId =
   | "publish"
   | "products"
   | "brand"
-  | "coloring";
+  | "coloring"
+  | "account";
 
 export type MxNavItem = {
   id: MxStudioId;
@@ -122,6 +123,14 @@ export const MX_NAV: MxNavItem[] = [
     icon: "☰",
     section: "produce",
     blurb: "Frame-level editor when you need it.",
+  },
+  {
+    id: "account",
+    label: "Account",
+    icon: "👤",
+    section: "system",
+    blurb: "Log in, your plan and usage.",
+    native: true,
   },
   {
     id: "settings",
