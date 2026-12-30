@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getActiveBrand, upsertBrand } from "../../lib/brand/store";
 import { getEngineBase } from "../../lib/mx-engine/client";
 
 type Result = {
@@ -36,7 +37,17 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 export function PromptEnhancerStudio() {
   const [idea, setIdea] = useState("");
   const [kind, setKind] = useState("video");
-  const [style, setStyle] = useState("cinematic");
+  const [style, setStyle] = useState("fookin_hd");
+  const [quality, setQuality] = useState(() => localStorage.getItem("mx_quality") || "hd");
+  const [orientation, setOrientation] = useState(() => localStorage.getItem("mx_orientation") || "vertical");
+  const [houseNote, setHouseNote] = useState(() => localStorage.getItem("mx_house_style") || "");
+  useEffect(() => { localStorage.setItem("mx_quality", quality); }, [quality]);
+  useEffect(() => { localStorage.setItem("mx_orientation", orientation); }, [orientation]);
+  function saveHouseNote(v: string) {
+    setHouseNote(v); localStorage.setItem("mx_house_style", v);
+    const b = getActiveBrand();
+    if (b) upsertBrand({ ...b, houseStyle: v } as any);
+  }
   const [provider, setProvider] = useState("generic");
   const [result, setResult] = useState<Result | null>(null);
   const [err, setErr] = useState("");
@@ -65,12 +76,12 @@ export function PromptEnhancerStudio() {
 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
-      <h2 style={{ marginTop: 0 }}>✨ Prompt Enhancer</h2>
+      <h2 style={{ marginTop: 0 }}>🎬 Fookin HD</h2>
       <p style={{ color: "var(--mx-muted)", fontSize: 14, lineHeight: 1.5 }}>
-        Type a plain idea, get a pro prompt back. Generators don't respond to
-        "realistic" — they respond to camera, lens, lighting, motion and
-        texture language. We stack those terms for you, tuned to your style
-        and provider.
+        HD your way every time, no prompt writing. The Fookin HD house style
+        (camera, lens, light, texture, negatives) is engraved into every
+        generation and export — 1080×1920 vertical, 30fps, CRF 18, -14 LUFS.
+        Just say the idea.
       </p>
 
       <label style={{ display: "block", fontSize: 13, marginTop: 16 }}>
@@ -96,6 +107,7 @@ export function PromptEnhancerStudio() {
         <label style={{ fontSize: 13 }}>Style
           <select style={inputStyle} value={style}
                   onChange={(e) => setStyle(e.target.value)}>
+            <option value="fookin_hd">Fookin HD (house)</option>
             <option value="cinematic">Cinematic</option>
             <option value="ugc">UGC / selfie</option>
             <option value="product">Product</option>
@@ -115,6 +127,30 @@ export function PromptEnhancerStudio() {
           </select>
         </label>
       </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 14 }}>
+        <label style={{ fontSize: 13 }}>Quality
+          <select style={inputStyle} value={quality} onChange={(e) => setQuality(e.target.value)}>
+            <option value="hd">HD (default) — 1080×1920</option>
+            <option value="fast">Fast — 720×1280</option>
+          </select>
+        </label>
+        <label style={{ fontSize: 13 }}>Orientation
+          <select style={inputStyle} value={orientation} onChange={(e) => setOrientation(e.target.value)}>
+            <option value="vertical">Vertical 9:16</option>
+            <option value="landscape">Landscape 16:9</option>
+            <option value="square">Square 1:1</option>
+          </select>
+        </label>
+      </div>
+      <details style={{ marginTop: 14, fontSize: 13, color: "var(--mx-muted)", lineHeight: 1.6 }}>
+        <summary style={{ cursor: "pointer", color: "#e879f9" }}>House style (engraved, read-only)</summary>
+        <p>ARRI Alexa 65 · 85mm, shallow depth of field · golden-hour key + rim light, catchlight · slow dolly-in, one take, 30fps · film grain, skin pores, unretouched · negatives: morphing, extra fingers, text, logos. Hype words stripped automatically.</p>
+        <label style={{ display: "block" }}>Your tweak (saved to brand kit)
+          <input style={inputStyle} value={houseNote} placeholder="e.g. always purple neon in background"
+            onChange={(e) => saveHouseNote(e.target.value)} />
+        </label>
+      </details>
 
       <button onClick={enhance} disabled={busy || idea.trim().length < 3}
         style={{ width: "100%", minHeight: 50, marginTop: 20, border: 0,

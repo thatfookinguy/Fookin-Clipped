@@ -54,7 +54,7 @@ class FFmpegService:
         script: ProductionScript,
         voiceover_path: Path,
         output_path: Path,
-        resolution: str = "1920x1080",
+        resolution: str = "1080x1920",  # Fookin HD vertical; pass 1920x1080 for landscape
         fps: int = 30,
         work_dir: Optional[Path] = None,
     ) -> Path:
@@ -124,7 +124,8 @@ class FFmpegService:
             "-i", str(voiceover_path),
             "-c:v", settings.DEFAULT_CODEC,
             "-preset", settings.PRESET,
-            "-b:v", settings.DEFAULT_VIDEO_BITRATE,
+            "-crf", "18", "-maxrate", "12M", "-bufsize", "24M",
+            "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
             "-c:a", settings.DEFAULT_AUDIO_CODEC,
             "-b:a", settings.DEFAULT_AUDIO_BITRATE,
             "-shortest",                    # end when shortest stream ends
@@ -152,9 +153,10 @@ class FFmpegService:
         await self._run([
             self.ffmpeg, "-y",
             "-i", str(source),
-            "-vf", f"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,fps={fps}",
+            "-vf", f"scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,unsharp=5:5:0.6:5:5:0.0,fps={fps}",
             "-t", str(duration),
-            "-c:v", "libx264",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-maxrate", "12M", "-bufsize", "24M",
             "-pix_fmt", "yuv420p",
             "-an",
             str(output),

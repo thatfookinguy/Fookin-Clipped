@@ -27,11 +27,21 @@ from loguru import logger
 from config.settings import settings
 
 KINDS = ("video", "image", "coloring")
-STYLES = ("cinematic", "ugc", "product", "anime", "realistic")
+STYLES = ("fookin_hd", "cinematic", "ugc", "product", "anime", "realistic")
 PROVIDERS = ("generic", "runway", "kling", "luma", "veo", "sora")
 
 # ── Style stacks: the vocabulary models actually respond to ─────────────
 _STYLE: Dict[str, Dict[str, str]] = {
+    "fookin_hd": {
+        "camera": "vertical 9:16, shot on ARRI Alexa 65, subject fills the frame, eye-level",
+        "lens": "85mm prime lens, shallow depth of field, creamy background bokeh",
+        "lighting": "golden-hour key light with soft rim light, catchlight in the eyes, practical lights glowing in frame",
+        "motion": "slow dolly-in, one continuous take, smooth 30fps motion, subject stays centered",
+        "texture": "fine film grain, natural skin texture with visible pores and slight sheen, fabric weave detail, unretouched",
+        "composition": "subject centered with headroom for captions, clean background separation, nothing cropped at the edges",
+        "detail": "visible skin pores, flyaway hairs, one small unglamorous detail, imperfect and real",
+        "grade": "rich contrast, deep blacks, true skin tones, purple-leaning shadows",
+    },
     "cinematic": {
         "camera": "shot on ARRI Alexa 65, anamorphic widescreen framing",
         "lens": "85mm prime lens, shallow depth of field, creamy background bokeh",
@@ -174,11 +184,11 @@ def _clean_idea(idea: str) -> str:
     return idea
 
 
-def enhance_template(idea: str, kind: str = "video", style: str = "cinematic",
+def enhance_template(idea: str, kind: str = "video", style: str = "fookin_hd",
                      provider: str = "generic") -> Dict[str, Any]:
     """Deterministic enhancement — no keys needed."""
     kind = kind if kind in KINDS else "video"
-    style = style if style in STYLES else "cinematic"
+    style = style if style in STYLES else "fookin_hd"
     provider = provider if provider in PROVIDERS else "generic"
     subject = _clean_idea(idea) or "the subject"
 
@@ -211,7 +221,7 @@ def enhance_template(idea: str, kind: str = "video", style: str = "cinematic",
     }
 
 
-async def enhance(idea: str, kind: str = "video", style: str = "cinematic",
+async def enhance(idea: str, kind: str = "video", style: str = "fookin_hd",
                   provider: str = "generic") -> Dict[str, Any]:
     """OpenRouter rewrite when a key is set; template stack otherwise."""
     base = enhance_template(idea, kind, style, provider)
@@ -253,7 +263,7 @@ async def enhance(idea: str, kind: str = "video", style: str = "cinematic",
         return base
 
 
-def enhance_sync(idea: str, kind: str = "video", style: str = "cinematic",
+def enhance_sync(idea: str, kind: str = "video", style: str = "fookin_hd",
                  provider: str = "generic") -> str:
     """Prompt string only — for generation call sites (no LLM round-trip)."""
     return enhance_template(idea, kind, style, provider)["enhanced_prompt"]

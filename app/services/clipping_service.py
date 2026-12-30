@@ -340,8 +340,12 @@ class ClippingService:
     async def _whisper_modal(self, audio: Path) -> Dict[str, Any]:
         import base64
         payload = {"audio_base64": base64.b64encode(audio.read_bytes()).decode()}
+        headers = {}
+        if getattr(settings, "MODAL_PROXY_KEY", "") and getattr(settings, "MODAL_PROXY_SECRET", ""):
+            headers = {"Modal-Key": settings.MODAL_PROXY_KEY,
+                       "Modal-Secret": settings.MODAL_PROXY_SECRET}
         async with httpx.AsyncClient(timeout=1800) as client:
-            r = await client.post(settings.MODAL_TRANSCRIBE_URL, json=payload)
+            r = await client.post(settings.MODAL_TRANSCRIBE_URL, json=payload, headers=headers)
             r.raise_for_status()
             return r.json()
 
@@ -1052,10 +1056,9 @@ class ClippingService:
         level = getattr(settings, "SOCIAL_LEVEL", "4.1")
 
         crop_x = await self._face_crop_x(source, width, height)
-        vf = (
-            f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-            f"crop={width}:{height}:{crop_x}:0,setsar=1,fps=30,format=yuv420p"
-        )
+        from services import house_style
+        # Fookin HD: lanczos upscale + mild unsharp (sharpens, cannot invent detail)
+        vf = house_style.scale_filter(width, height, crop_x=str(crop_x))
         cmd = [
             self.ffmpeg, "-y",
             "-i", str(source),

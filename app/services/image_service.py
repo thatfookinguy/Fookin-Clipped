@@ -55,10 +55,10 @@ class OpenAIImageProvider(ImageProvider):
         if not self.api_key:
             raise RuntimeError("IMAGE_API_KEY not set for OpenAI image generation")
 
-        size = size or settings.IMAGE_SIZE or "1792x1024"
+        size = size or settings.IMAGE_SIZE or "1024x1792"
         # DALL-E 3 allowed sizes
         if size not in ("1024x1024", "1792x1024", "1024x1792"):
-            size = "1792x1024"
+            size = "1024x1792"
 
         full_prompt = prompt
         if style:
@@ -70,7 +70,7 @@ class OpenAIImageProvider(ImageProvider):
             "n": 1,
             "size": size,
             "response_format": "b64_json",
-            "quality": "standard",
+            "quality": "hd",  # Fookin HD: highest available
         }
 
         headers = {
@@ -126,9 +126,11 @@ class StabilityImageProvider(ImageProvider):
             "Authorization": f"Bearer {self.api_key}",
             "Accept": "image/*",
         }
+        from services import house_style
         data = {
             "prompt": full_prompt[:2000],
             "output_format": "png",
+            "aspect_ratio": house_style.resolve()["aspect"],
         }
 
         async with httpx.AsyncClient(timeout=120.0) as client:
@@ -140,6 +142,12 @@ class StabilityImageProvider(ImageProvider):
             output_path.write_bytes(resp.content)
         logger.info(f"Stability image saved: {output_path.name}")
         return output_path
+
+
+def _replicate_hd():
+    from services import house_style
+    pp = house_style.provider_params("replicate")
+    return {k: pp[k] for k in ("width", "height", "aspect_ratio")}
 
 
 class ReplicateImageProvider(ImageProvider):
@@ -170,7 +178,7 @@ class ReplicateImageProvider(ImageProvider):
             "Prefer": "wait",
         }
         payload = {
-            "input": {"prompt": full_prompt},
+            "input": {"prompt": full_prompt, **_replicate_hd()},
         }
 
         async with httpx.AsyncClient(timeout=180.0) as client:
@@ -286,16 +294,22 @@ class ImageService:
         output_path: Path,
         style: Optional[str] = None,
         enhance: bool = True,
+        quality: str = None,
+        orientation: str = None,
     ) -> Path:
+        from services import house_style
         prompt = visual_description
         if enhance:
             from services import prompt_enhancer as pe
             if pe.enabled():
                 prompt = pe.enhance_sync(visual_description, kind="image",
-                                         style="cinematic")
+                                         style="fookin_hd")
+        params = house_style.provider_params(self.provider.name, quality, orientation)
+        logger.info(f"Fookin HD image {self.provider.name}: {params}")
         return await self.provider.generate(
             prompt=prompt,
             output_path=output_path,
+            size=params.get("size") or params["resolution"],
             style=style,
         )
 

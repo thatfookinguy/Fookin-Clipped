@@ -390,7 +390,7 @@ async def coloring_book_pdf(book_id: str):
 class PromptEnhanceIn(BaseModel):
     idea: str
     kind: str = "video"         # video | image | coloring
-    style: str = "cinematic"    # cinematic | ugc | product | anime | realistic
+    style: str = "fookin_hd"    # fookin_hd (house default) | cinematic | ugc | product | anime | realistic
     provider: str = "generic"   # generic | runway | kling | luma | veo | sora
 
 
@@ -407,6 +407,13 @@ async def prompt_enhance(body: PromptEnhanceIn):
     if body.provider not in pe.PROVIDERS:
         raise HTTPException(400, f"provider must be one of {pe.PROVIDERS}")
     return await pe.enhance(idea, body.kind, body.style, body.provider)
+
+
+@app.get("/house-style")
+async def house_style_info():
+    """Fookin HD house preset — engraved defaults, read-only."""
+    from services import house_style
+    return house_style.public()
 
 
 # ── Accounts + BYOK vault ───────────────────────────────────────

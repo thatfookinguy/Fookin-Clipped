@@ -32,15 +32,22 @@ class AIVideoProvider(ABC):
         ...
 
     async def generate_scene_clip(self, scene_visual: str, duration: float,
-                                  output_path: Path, enhance: bool = True) -> Path:
+                                  output_path: Path, enhance: bool = True,
+                                  quality: str = None, orientation: str = None) -> Path:
+        # Fookin HD: enhancer always on, house resolution by default
+        from services import house_style
         prompt = scene_visual
         if enhance:
             from services import prompt_enhancer as pe
             if pe.enabled():
                 provider = self.name if self.name in pe.PROVIDERS else "generic"
                 prompt = pe.enhance_sync(scene_visual, kind="video",
-                                         style="cinematic", provider=provider)
-        return await self.generate_clip(prompt, duration=duration, output_path=output_path)
+                                         style="fookin_hd", provider=provider)
+        params = house_style.provider_params(self.name, quality, orientation)
+        logger.info(f"Fookin HD {self.name}: {params}")
+        return await self.generate_clip(prompt, duration=duration,
+                                        resolution=params["resolution"],
+                                        output_path=output_path)
 
 
 class NullProvider(AIVideoProvider):
@@ -89,8 +96,9 @@ class LocalPlaceholderProvider(AIVideoProvider):
             ffmpeg_service.ffmpeg, "-y",
             "-f", "lavfi",
             "-i", f"gradients=s={w}x{h}:c0={color1}:c1={color2}:x0=0:y0=0:x1={w}:y1={h}:duration={duration}:speed=0.1",
-            "-c:v", "libx264",
-            "-pix_fmt", "yuv420p",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-maxrate", "12M", "-bufsize", "24M",
+            "-pix_fmt", "yuv420p", "-r", "30",
             "-t", str(duration),
             str(output_path),
         ]
@@ -386,7 +394,7 @@ class NovaReelProvider(AIVideoProvider):
             from services import prompt_enhancer as pe
             if pe.enabled():
                 prompt = pe.enhance_sync(scene_visual, kind="video",
-                                         style="cinematic")
+                                         style="fookin_hd")
         return await self.generate_clip(
             prompt,
             duration=duration,

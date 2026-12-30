@@ -86,21 +86,21 @@ class Settings(BaseSettings):
     # === FFmpeg / Rendering ===
     FFMPEG_PATH: str = "ffmpeg"
     FFPROBE_PATH: str = "ffprobe"
-    DEFAULT_RESOLUTION: str = "1920x1080"
+    DEFAULT_RESOLUTION: str = "1080x1920"  # Fookin HD vertical default
     DEFAULT_FPS: int = 30
-    DEFAULT_VIDEO_BITRATE: str = "5M"
-    DEFAULT_AUDIO_BITRATE: str = "128k"
+    DEFAULT_VIDEO_BITRATE: str = "12M"
+    DEFAULT_AUDIO_BITRATE: str = "192k"
     DEFAULT_CODEC: str = "libx264"
     DEFAULT_AUDIO_CODEC: str = "aac"
     PRESET: str = "medium"
     # Social / portable export compression
-    SOCIAL_CRF: int = 23                 # 20=larger/higher quality, 23=balanced, 26=smaller
+    SOCIAL_CRF: int = 18                 # 20=larger/higher quality, 23=balanced, 26=smaller
     SOCIAL_PRESET: str = "medium"        # ultrafast|fast|medium|slow
-    SOCIAL_AUDIO_BITRATE: str = "96k"
-    SOCIAL_MAXRATE: str = "6M"           # peak video bitrate cap
-    SOCIAL_BUFSIZE: str = "12M"
+    SOCIAL_AUDIO_BITRATE: str = "192k"
+    SOCIAL_MAXRATE: str = "12M"           # peak video bitrate cap
+    SOCIAL_BUFSIZE: str = "24M"
     SOCIAL_PROFILE: str = "high"
-    SOCIAL_LEVEL: str = "4.1"
+    SOCIAL_LEVEL: str = "4.2"
     # Intermediate cuts (speed over size)
     INTERMEDIATE_CRF: int = 23
     INTERMEDIATE_PRESET: str = "veryfast"
@@ -111,7 +111,7 @@ class Settings(BaseSettings):
     IMAGE_API_KEY: Optional[str] = None
     IMAGE_BASE_URL: Optional[str] = None
     IMAGE_MODEL: str = "dall-e-3"
-    IMAGE_SIZE: str = "1792x1024"
+    IMAGE_SIZE: str = "1024x1792"  # vertical HD default
     ENABLE_IMAGE_GEN: bool = True
 
     # === Transcription (clipping) ===
@@ -140,6 +140,9 @@ class Settings(BaseSettings):
     # Prompt Enhancer: rewrite generation prompts with pro camera/lighting/
     # motion terms before provider calls. Set false to send prompts raw.
     PROMPT_ENHANCER_ENABLED: bool = True
+    # Fookin HD house style: engraved defaults, no prompt writing needed
+    HOUSE_QUALITY: str = "hd"            # hd | fast
+    HOUSE_ORIENTATION: str = "vertical"  # vertical | landscape | square
 
     # Legacy Nova settings retained only for compatibility; provider is EOL.
     NOVA_MODEL_ID: str = "amazon.nova-reel-v1:0"
