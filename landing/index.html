@@ -297,5 +297,79 @@
   panel.querySelectorAll('.fc-chips button').forEach(function(b){b.addEventListener('click',function(){send(b.getAttribute('data-q'));});});
 })();
 </script>
+<!-- Startup onboarding: first-visit welcome + click-through tour -->
+<style>
+#fc-welcome{position:fixed;left:16px;right:16px;bottom:84px;z-index:9998;max-width:400px;margin:0 auto;background:#14081f;color:#f5efff;border:1px solid #7c3aed;border-radius:20px;padding:20px;box-shadow:0 22px 60px rgba(0,0,0,.65);font-family:system-ui,sans-serif;display:none}
+#fc-welcome.open{display:block}
+#fc-welcome h3{margin:0 0 6px;font-size:20px}
+#fc-welcome p{margin:0 0 14px;line-height:1.5;font-size:14px;opacity:.92}
+.fc-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fc-opts button,.fc-tour-nav button{padding:12px 10px;border-radius:12px;border:1px solid #4c1d95;background:#2a1145;color:#f5efff;font-weight:700;cursor:pointer;font-size:14px}
+.fc-opts button.primary{background:linear-gradient(135deg,#a855f7,#ec4899);border:0}
+.fc-skip{margin-top:10px;width:100%;background:none;border:0;color:#c4b5fd;cursor:pointer;padding:8px;font-size:14px}
+.fc-dots{display:flex;gap:6px;margin:0 0 12px}
+.fc-dots span{width:8px;height:8px;border-radius:99px;background:#4c1d95}
+.fc-dots span.on{background:#e879f9}
+.fc-tour-nav{display:flex;gap:8px}
+.fc-tour-nav button{flex:1}
+.fc-tour-nav button.primary{background:#a855f7;border:0}
+</style>
+<div id="fc-welcome" role="dialog" aria-label="Welcome to Fookin Clipped"></div>
+<script>
+(function(){
+  var KEY='fc_onboarded_v1', box=document.getElementById('fc-welcome');
+  try{ if(localStorage.getItem(KEY)) return; }catch(e){}
+  var steps=[
+    {t:'1. Bring the long stuff',b:'Upload a podcast, stream or long video — or paste a URL of your own video. No timeline wrestling to start.'},
+    {t:'2. It finds the moments',b:'Transcription + highlight scoring pick the strongest segments. You get up to 5 ranked vertical shorts plus a highlight reel.'},
+    {t:'3. Captions that keep people watching',b:'Karaoke captions in 4 styles, hook title burned in, silence trimmed, face-aware crop, -14 LUFS loudness.'},
+    {t:'4. Package, schedule, post',b:'Titles + hashtags included. Schedule to TikTok, Instagram, Facebook, YouTube and X (Creator and up), or download and post today.'},
+    {t:'5. More than clips',b:'Full timeline editor, brand kit + ad pack on Pro, BYOK vault, Fookin HD quality, and a coloring book generator.'}
+  ];
+  function done(){ try{localStorage.setItem(KEY,'1');}catch(e){} box.classList.remove('open'); }
+  function ask(q){
+    done();
+    var panel=document.getElementById('fc-support-panel'); panel.classList.add('open');
+    var input=document.getElementById('fc-input'); input.value=q;
+    document.getElementById('fc-form').dispatchEvent(new Event('submit',{cancelable:true}));
+  }
+  function welcome(){
+    box.innerHTML='<h3>Welcome to Fookin Clipped 👋</h3><p>Long video in. Shorts out. What do you want first?</p>'
+      +'<div class="fc-opts">'
+      +'<button data-a="what">What is this?</button>'
+      +'<button data-a="pricing">Pricing</button>'
+      +'<button data-a="tour" class="primary">How it works →</button>'
+      +'<button data-a="support">Talk to support</button></div>'
+      +'<button class="fc-skip" data-a="skip">Skip — I got it</button>';
+    box.classList.add('open');
+    box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){
+      var a=b.getAttribute('data-a');
+      if(a==='skip') done();
+      else if(a==='tour') tour(0);
+      else if(a==='what') ask('What is Fookin Clipped?');
+      else if(a==='pricing') ask('What does it cost?');
+      else if(a==='support'){done();document.getElementById('fc-support-panel').classList.add('open');document.getElementById('fc-input').focus();}
+    });});
+  }
+  function tour(i){
+    var s=steps[i], last=i===steps.length-1;
+    box.innerHTML='<div class="fc-dots">'+steps.map(function(_,j){return '<span class="'+(j===i?'on':'')+'"></span>';}).join('')+'</div>'
+      +'<h3>'+s.t+'</h3><p>'+s.b+'</p>'
+      +'<div class="fc-tour-nav">'
+      +(i>0?'<button data-a="back">← Back</button>':'')
+      +'<button data-a="next" class="primary">'+(last?'Start clipping 🎬':'Next →')+'</button></div>'
+      +'<button class="fc-skip" data-a="skip">Skip tour</button>';
+    box.classList.add('open');
+    box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){
+      var a=b.getAttribute('data-a');
+      if(a==='skip') done();
+      else if(a==='back') tour(i-1);
+      else if(last){done();window.location.href='https://app.fookinclipped.com/';}
+      else tour(i+1);
+    });});
+  }
+  setTimeout(welcome, 2700); // after splash
+})();
+</script>
 </body>
 </html>
