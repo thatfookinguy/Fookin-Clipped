@@ -416,6 +416,29 @@ async def house_style_info():
     return house_style.public()
 
 
+# ── Support chat (knowledge-grounded, FAQ fallback) ─────────────
+class SupportIn(BaseModel):
+    message: str
+
+
+@app.post("/support/chat")
+async def support_chat_endpoint(body: SupportIn):
+    from services import support_chat
+    try:
+        return await support_chat.answer(body.message)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/support/topics")
+async def support_topics():
+    from services import support_chat
+    kb = support_chat.knowledge()
+    return {"product": kb["product"], "updated": kb["updated"],
+            "topics": [f["question"] for f in kb["faqs"]],
+            "support_email": kb["support_email"]}
+
+
 # ── Accounts + BYOK vault ───────────────────────────────────────
 from fastapi import Header
 from core import accounts as acct_mod
