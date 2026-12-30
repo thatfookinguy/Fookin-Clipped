@@ -1,8 +1,8 @@
 {
- "fallback": "I don't have that in my knowledge yet. Try asking about pricing, clips, captions, scheduling, coloring books, or the editor — or email support@fookinclipped.com and a human will help.",
+ "fallback": "I don't have that in my knowledge yet. Try asking about pricing, clips, captions, scheduling, coloring books, or the editor \u2014 or email support@fookinclipped.com and a human will help.",
  "faqs": [
   {
-   "answer": "Fookin Clipped turns long videos, podcasts and streams into ranked vertical shorts with karaoke captions and hook titles. Long video in, shorts out — up to five ranked 9:16 clips plus a highlight reel from one source.",
+   "answer": "Fookin Clipped turns long videos, podcasts and streams into ranked vertical shorts with karaoke captions and hook titles. Long video in, shorts out \u2014 up to five ranked 9:16 clips plus a highlight reel from one source.",
    "id": "what",
    "keywords": [
     "fookin clipped"
@@ -10,7 +10,7 @@
    "question": "What is Fookin Clipped?"
   },
   {
-   "answer": "Free: $0, 3 clips/month, watermarked exports, karaoke captions, 1 coloring book/month. Creator: $19.99/mo or $199.99/yr, 100 clips/month, no watermark, scheduling to TikTok/Instagram/Facebook/YouTube/X, 5 coloring books/month. Pro: $29.99/mo or $299.99/yr, 300 clips/month, brand kit + ad pack, priority rendering, 20 coloring books/month. Honest note: paid checkout is opening soon — the studio is live now, but you can't complete a paid purchase yet.",
+   "answer": "Free: $0, 3 clips/month, watermarked exports, karaoke captions, 1 coloring book/month. Creator: $19.99/mo or $199.99/yr, 100 clips/month, no watermark, scheduling to TikTok/Instagram/Facebook/YouTube/X, 5 coloring books/month. Pro: $29.99/mo or $299.99/yr, 300 clips/month, brand kit + ad pack, priority rendering, 20 coloring books/month. Honest note: paid checkout is opening soon \u2014 the studio is live now, but you can't complete a paid purchase yet.",
    "id": "pricing",
    "keywords": [
     "price",
@@ -43,7 +43,7 @@
    "question": "How do I make clips?"
   },
   {
-   "answer": "Up to 5 ranked shorts per long video, each its own captioned vertical clip, plus a combined highlight reel — six posts from one source.",
+   "answer": "Up to 5 ranked shorts per long video, each its own captioned vertical clip, plus a combined highlight reel \u2014 six posts from one source.",
    "id": "clips-count",
    "keywords": [
     "how many clips",
@@ -68,7 +68,7 @@
    "question": "What captions do I get?"
   },
   {
-   "answer": "There's a scheduler for TikTok, Instagram, Facebook, YouTube and X on Creator and up. Honest note: posting to other people's accounts is pending platform approvals — download-and-post works today, and your own connected accounts work as approvals land.",
+   "answer": "There's a scheduler for TikTok, Instagram, Facebook, YouTube and X on Creator and up. Honest note: posting to other people's accounts is pending platform approvals \u2014 download-and-post works today, and your own connected accounts work as approvals land.",
    "id": "schedule",
    "keywords": [
     "schedule",
@@ -84,7 +84,7 @@
    "question": "Can it post for me?"
   },
   {
-   "answer": "Pick a theme, audience, style and 10–50 pages; you get a cover plus line-art pages as a printable PDF, ready for Etsy, KDP or the printer. Limits: Free 1/month, Creator 5, Pro 20. True AI-illustrated pages need an image-provider key configured on the server; without it, pages are labeled placeholder line art.",
+   "answer": "Pick a theme, audience, style and 10\u201350 pages; you get a cover plus line-art pages as a printable PDF, ready for Etsy, KDP or the printer. Limits: Free 1/month, Creator 5, Pro 20. True AI-illustrated pages need an image-provider key configured on the server; without it, pages are labeled placeholder line art.",
    "id": "coloring",
    "keywords": [
     "coloring",
@@ -97,7 +97,7 @@
    "question": "What is the coloring book generator?"
   },
   {
-   "answer": "Yes — a full timeline editor built into the studio in your browser, so you can finish any clip by hand after the AI cut.",
+   "answer": "Yes \u2014 a full timeline editor built into the studio in your browser, so you can finish any clip by hand after the AI cut.",
    "id": "editor",
    "keywords": [
     "editor",
@@ -109,7 +109,7 @@
    "question": "Is there an editor?"
   },
   {
-   "answer": "Fookin HD is the house quality preset baked into every generation — camera/lens/light/texture prompt stack, 1080x1920 vertical exports at 30fps, CRF 18, -14 LUFS. No prompt writing needed; just say the idea. There's also a Prompt Enhancer panel if you want to see or copy the pro prompt.",
+   "answer": "Fookin HD is the house quality preset baked into every generation \u2014 camera/lens/light/texture prompt stack, 1080x1920 vertical exports at 30fps, CRF 18, -14 LUFS. No prompt writing needed; just say the idea. There's also a Prompt Enhancer panel if you want to see or copy the pro prompt.",
    "id": "hd",
    "keywords": [
     "hd",
@@ -122,7 +122,7 @@
    "question": "What is Fookin HD?"
   },
   {
-   "answer": "Yes — an encrypted BYOK vault stores your provider keys so you can use your own accounts while platform approvals are pending. Keys are encrypted at rest and only ever shown masked.",
+   "answer": "Yes \u2014 an encrypted BYOK vault stores your provider keys so you can use your own accounts while platform approvals are pending. Keys are encrypted at rest and only ever shown masked.",
    "id": "byok",
    "keywords": [
     "byok",
@@ -152,7 +152,7 @@
    "question": "Are exports watermarked?"
   },
   {
-   "answer": "Go to app.fookinclipped.com and use the Account screen to log in or create an account. The landing page login card hands off to the studio — it never stores your password.",
+   "answer": "Go to app.fookinclipped.com and use the Account screen to log in or create an account. The landing page login card hands off to the studio \u2014 it never stores your password.",
    "id": "login",
    "keywords": [
     "login",
@@ -177,22 +177,24 @@
    "question": "Can I clip anyone's video?"
   },
   {
-   "answer": "They clip; Fookin Clipped clips, packages, brands, schedules and includes a real timeline editor, BYOK vault and coloring book generator. Creator is $19.99/mo for 100 clips and Pro $29.99/mo for 300 clips. Competitor prices on our comparison table are their typical published plans as of December 2026 — check their sites for current offers.",
+   "answer": "Monthly value: Fookin Creator $19.99/100 clips + scheduling vs Klap Basic ~$29/100 clips (scheduling on all Klap plans) and Submagic Starter ~$19 for ~15 captioned videos; Fookin Pro $29.99/300 clips vs Klap Pro ~$59/300 and Submagic Pro ~$39 for ~40 videos (Submagic Pro does include social publishing + brand kit). Opus Starter ~$15 is cheaper monthly but bills 150 source-minute credits, not clips, with scheduler on Pro (~$29/mo, 300 credits). Fookin's edge is bundle: 5 ranked shorts + reel, editor, BYOK vault, coloring books, ad pack. Competitor prices are published list prices read in December 2026 and change often \u2014 check their sites before buying. Units differ: Opus bills source minutes, Klap bills clips, Submagic bills captioned/rendered videos, Fookin bills clips.",
    "id": "compare",
    "keywords": [
     "opus",
     "klap",
     "submagic",
     "compare",
+    "comparison",
     "versus",
     "vs",
     "better",
-    "different"
+    "different",
+    "competitor"
    ],
    "question": "How is it different from Opus/Klap/Submagic?"
   },
   {
-   "answer": "Email support@fookinclipped.com. Include what you were doing, the video type/length, and any error message — that speeds things up a lot.",
+   "answer": "Email support@fookinclipped.com. Include what you were doing, the video type/length, and any error message \u2014 that speeds things up a lot.",
    "id": "support",
    "keywords": [
     "support",
@@ -214,19 +216,74 @@
     "billing"
    ],
    "question": "Refunds / cancelling?"
+  },
+  {
+   "answer": "Value is clips per dollar plus extras in one place: Creator $19.99/mo for 100 clips with scheduling to 5 platforms, Pro $29.99/mo for 300 clips with brand kit + ad pack. You also get up to 5 ranked shorts + highlight reel per long video, karaoke captions with hook titles, a real timeline editor, encrypted BYOK vault, Fookin HD/prompt enhancer, and a coloring-book generator \u2014 extras the big clippers don't bundle. Honest tradeoffs: paid checkout is opening soon, other-account posting is pending platform approvals, and yearly pricing is not our strongest row (see yearly comparison). Competitor prices are published list prices read in December 2026 and change often \u2014 check their sites before buying. Units differ: Opus bills source minutes, Klap bills clips, Submagic bills captioned/rendered videos, Fookin bills clips.",
+   "id": "why-choose",
+   "keywords": [
+    "why choose",
+    "why fookin",
+    "value",
+    "worth it",
+    "best value",
+    "should i",
+    "switch"
+   ],
+   "question": "Why choose Fookin Clipped?"
+  },
+  {
+   "answer": "Opus Starter ~$15/mo (150 source-minute credits, monthly only) is cheaper to start; Opus Pro ~$29/mo or ~$174/yr for 300 credits with scheduler/brand templates. Fookin Creator $19.99/mo counts 100 finished clips (not source minutes) with scheduling included, Pro $29.99/mo is 300 clips. Pick Opus if you want the cheapest minute-based start or its mature ecosystem; pick Fookin for clip-count pricing, 5 ranked shorts + reel, editor, BYOK and coloring books. Honest: Opus yearly ($174) beats Fookin Creator yearly ($199.99). Competitor prices are published list prices read in December 2026 and change often \u2014 check their sites before buying. Units differ: Opus bills source minutes, Klap bills clips, Submagic bills captioned/rendered videos, Fookin bills clips.",
+   "id": "vs-opus",
+   "keywords": [
+    "vs opus",
+    "opus clip",
+    "opusclip"
+   ],
+   "question": "Fookin Clipped vs Opus Clip?"
+  },
+  {
+   "answer": "Closest apples-to-apples: both count clips. Klap Basic ~$29/mo for 100 clips, Pro ~$59/mo for 300, scheduling on all plans. Fookin Creator $19.99/mo for 100 and Pro $29.99/mo for 300 \u2014 about half Klap's monthly price, plus editor/BYOK/coloring/ad pack. Honest: Klap yearly Basic ~$174/yr beats Fookin Creator yearly $199.99, and Klap is more established. Competitor prices are published list prices read in December 2026 and change often \u2014 check their sites before buying. Units differ: Opus bills source minutes, Klap bills clips, Submagic bills captioned/rendered videos, Fookin bills clips.",
+   "id": "vs-klap",
+   "keywords": [
+    "vs klap",
+    "klap"
+   ],
+   "question": "Fookin Clipped vs Klap?"
+  },
+  {
+   "answer": "Submagic is caption/polish-first: Starter ~$19/mo (~15 captioned videos), Pro ~$39/mo (~40 videos, social publishing + brand kit included), Business ~$69/mo (~100). Fookin is clip-first: Creator $19.99/mo for 100 clips, Pro $29.99/mo for 300. If you mainly polish single shorts, Submagic's caption specialty may fit; for volume shorts from long video plus scheduling/editor/extras, Fookin gives far more clips per dollar monthly. Competitor prices are published list prices read in December 2026 and change often \u2014 check their sites before buying. Units differ: Opus bills source minutes, Klap bills clips, Submagic bills captioned/rendered videos, Fookin bills clips.",
+   "id": "vs-submagic",
+   "keywords": [
+    "vs submagic",
+    "submagic"
+   ],
+   "question": "Fookin Clipped vs Submagic?"
+  },
+  {
+   "answer": "Honest answer: yearly is where competitors flip ahead. Opus Pro and Klap Basic yearly are both ~$174/yr vs Fookin Creator $199.99/yr \u2014 if yearly price alone decides, they win that row today. Fookin yearly still saves vs monthly and includes the extras (editor, BYOK, coloring, reel), and monthly Fookin pricing is where we win. Paid checkout is opening soon either way. Competitor prices are published list prices read in December 2026 and change often \u2014 check their sites before buying. Units differ: Opus bills source minutes, Klap bills clips, Submagic bills captioned/rendered videos, Fookin bills clips.",
+   "id": "yearly-value",
+   "keywords": [
+    "yearly",
+    "annual",
+    "year plan",
+    "174"
+   ],
+   "question": "Is yearly worth it?"
   }
  ],
  "honest_limits": [
-  "Paid checkout is opening soon — do not tell users they can buy a paid plan today.",
+  "Paid checkout is opening soon \u2014 do not tell users they can buy a paid plan today.",
   "Posting to other people's accounts is pending platform approvals; download-and-post works, own connected accounts work as approvals land.",
   "True AI coloring-book pages need an image-provider key configured on the server; without it pages are labeled placeholder line art.",
-  "Only clip content the user owns or has rights to."
+  "Only clip content the user owns or has rights to.",
+  "Competitor comparisons: use December 2026 published prices, note units differ (minutes vs clips vs renders), admit yearly gap ($174 Opus/Klap vs $199.99 Creator), Klap scheduling all plans, Submagic Pro publishing+brand kit. Never claim competitors lack features they have."
  ],
  "product": "Fookin Clipped",
  "site": "https://fookinclipped.com",
  "sources": [
   "https://fookinclipped.com/ (live landing, crawled 2026-12-30)",
-  "Repo README + landing/index.html + engine feature code"
+  "Repo README + landing/index.html + engine feature code",
+  "Competitor pricing reads Dec 2026 (Opus/Klap/Submagic published plans, verified 2026-12-29/30)"
  ],
  "studio": "https://app.fookinclipped.com",
  "support_email": "support@fookinclipped.com",
