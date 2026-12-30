@@ -386,6 +386,29 @@ async def coloring_book_pdf(book_id: str):
                         filename=f"{safe}.pdf")
 
 
+# ── Prompt Enhancer ─────────────────────────────────────────────
+class PromptEnhanceIn(BaseModel):
+    idea: str
+    kind: str = "video"         # video | image | coloring
+    style: str = "cinematic"    # cinematic | ugc | product | anime | realistic
+    provider: str = "generic"   # generic | runway | kling | luma | veo | sora
+
+
+@app.post("/prompt/enhance")
+async def prompt_enhance(body: PromptEnhanceIn):
+    from services import prompt_enhancer as pe
+    idea = (body.idea or "").strip()
+    if len(idea) < 3:
+        raise HTTPException(400, "idea is required")
+    if body.kind not in pe.KINDS:
+        raise HTTPException(400, f"kind must be one of {pe.KINDS}")
+    if body.style not in pe.STYLES:
+        raise HTTPException(400, f"style must be one of {pe.STYLES}")
+    if body.provider not in pe.PROVIDERS:
+        raise HTTPException(400, f"provider must be one of {pe.PROVIDERS}")
+    return await pe.enhance(idea, body.kind, body.style, body.provider)
+
+
 # ── Accounts + BYOK vault ───────────────────────────────────────
 from fastapi import Header
 from core import accounts as acct_mod

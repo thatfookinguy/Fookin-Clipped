@@ -137,6 +137,9 @@ class Settings(BaseSettings):
     AI_VIDEO_API_KEY: Optional[str] = None
     AI_VIDEO_BASE_URL: Optional[str] = None
     ENABLE_AI_VIDEO: bool = False
+    # Prompt Enhancer: rewrite generation prompts with pro camera/lighting/
+    # motion terms before provider calls. Set false to send prompts raw.
+    PROMPT_ENHANCER_ENABLED: bool = True
 
     # Legacy Nova settings retained only for compatibility; provider is EOL.
     NOVA_MODEL_ID: str = "amazon.nova-reel-v1:0"

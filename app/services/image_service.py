@@ -285,9 +285,16 @@ class ImageService:
         visual_description: str,
         output_path: Path,
         style: Optional[str] = None,
+        enhance: bool = True,
     ) -> Path:
+        prompt = visual_description
+        if enhance:
+            from services import prompt_enhancer as pe
+            if pe.enabled():
+                prompt = pe.enhance_sync(visual_description, kind="image",
+                                         style="cinematic")
         return await self.provider.generate(
-            prompt=visual_description,
+            prompt=prompt,
             output_path=output_path,
             style=style,
         )

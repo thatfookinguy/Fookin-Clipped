@@ -25,6 +25,7 @@ export type MxStudioId =
   | "products"
   | "brand"
   | "coloring"
+  | "prompt"
   | "account";
 
 export type MxNavItem = {
@@ -102,6 +103,14 @@ export const MX_NAV: MxNavItem[] = [
     native: true,
   },
   {
+    id: "prompt",
+    label: "Prompt Enhancer",
+    icon: "✨",
+    section: "produce",
+    blurb: "Plain idea → pro camera/lighting/motion prompt.",
+    native: true,
+  },
+  {
     id: "video",
     label: "Story & video",
     icon: "✦",
@@ -147,6 +156,7 @@ export function routeDeskPrompt(text: string): MxStudioId {
   if (/brand kit|my logo|our brand/.test(t)) return "brand";
   if (/youtube\.com|youtu\.be|clip|short|repost|tiktok/.test(t)) return "clips";
   if (/publish|caption|instagram|reddit|pinterest|post to/.test(t)) return "publish";
+  if (/prompt|enhance|runway|kling|luma|veo|sora/.test(t)) return "prompt";
   if (/coloring|ebook|checklist|digital product|gumroad|etsy/.test(t)) return "products";
   if (/landing|webpage|squeeze|sales page/.test(t)) return "web";
   if (/script|storyboard|story\b|voiceover/.test(t)) return "video";

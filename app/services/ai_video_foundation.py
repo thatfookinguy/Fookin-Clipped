@@ -31,8 +31,16 @@ class AIVideoProvider(ABC):
         """Generate a single video clip from a text prompt."""
         ...
 
-    async def generate_scene_clip(self, scene_visual: str, duration: float, output_path: Path) -> Path:
-        return await self.generate_clip(scene_visual, duration=duration, output_path=output_path)
+    async def generate_scene_clip(self, scene_visual: str, duration: float,
+                                  output_path: Path, enhance: bool = True) -> Path:
+        prompt = scene_visual
+        if enhance:
+            from services import prompt_enhancer as pe
+            if pe.enabled():
+                provider = self.name if self.name in pe.PROVIDERS else "generic"
+                prompt = pe.enhance_sync(scene_visual, kind="video",
+                                         style="cinematic", provider=provider)
+        return await self.generate_clip(prompt, duration=duration, output_path=output_path)
 
 
 class NullProvider(AIVideoProvider):
@@ -371,9 +379,16 @@ class NovaReelProvider(AIVideoProvider):
         duration: float,
         output_path: Path,
         image_path: Optional[Path] = None,
+        enhance: bool = True,
     ) -> Path:
+        prompt = scene_visual
+        if enhance:
+            from services import prompt_enhancer as pe
+            if pe.enabled():
+                prompt = pe.enhance_sync(scene_visual, kind="video",
+                                         style="cinematic")
         return await self.generate_clip(
-            scene_visual,
+            prompt,
             duration=duration,
             resolution=self.dimension,
             output_path=output_path,
