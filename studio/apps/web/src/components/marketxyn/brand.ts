@@ -26,6 +26,7 @@ export type MxStudioId =
   | "brand"
   | "coloring"
   | "prompt"
+  | "generate"
   | "account";
 
 export type MxNavItem = {
@@ -111,6 +112,14 @@ export const MX_NAV: MxNavItem[] = [
     native: true,
   },
   {
+    id: "generate",
+    label: "AI Generate",
+    icon: "✨",
+    section: "produce",
+    blurb: "Pick any MuAPI model — image, video, lipsync.",
+    native: true,
+  },
+  {
     id: "video",
     label: "Story & video",
     icon: "✦",
@@ -156,6 +165,7 @@ export function routeDeskPrompt(text: string): MxStudioId {
   if (/brand kit|my logo|our brand/.test(t)) return "brand";
   if (/youtube\.com|youtu\.be|clip|short|repost|tiktok/.test(t)) return "clips";
   if (/publish|caption|instagram|reddit|pinterest|post to/.test(t)) return "publish";
+  if (/generate|ai video|ai image|lipsync|talking avatar|flux|seedance/.test(t)) return "generate";
   if (/prompt|enhance|runway|kling|luma|veo|sora/.test(t)) return "prompt";
   if (/coloring|ebook|checklist|digital product|gumroad|etsy/.test(t)) return "products";
   if (/landing|webpage|squeeze|sales page/.test(t)) return "web";

@@ -219,6 +219,34 @@ async def generate_video(prompt: str, output_path: Path,
         model, payload, Path(output_path))
 
 
+async def generate_lipsync(prompt: str, output_path: Path,
+                           model: Optional[str] = None,
+                           image_url: Optional[str] = None,
+                           video_url: Optional[str] = None,
+                           audio_url: Optional[str] = None,
+                           client: Optional[MuAPIClient] = None) -> Path:
+    """Lipsync/avatar: face image or video + audio -> talking video.
+
+    Field names are the common MuAPI convention (image_url/video_url/
+    audio_url); per-model schemas vary, so a provider rejection is
+    surfaced honestly by submit() rather than hidden.
+    """
+    if not audio_url:
+        raise MuAPIError("lipsync needs an audio_url")
+    if not image_url and not video_url:
+        raise MuAPIError("lipsync needs an image_url or video_url")
+    model = validate_model(model or "sync-lipsync")
+    payload: Dict[str, Any] = {"audio_url": audio_url}
+    if image_url:
+        payload["image_url"] = image_url
+    if video_url:
+        payload["video_url"] = video_url
+    if prompt and prompt.strip() and prompt.strip() != "talking avatar":
+        payload["prompt"] = prompt[:2000]
+    return await (client or MuAPIClient()).generate_to_file(
+        model, payload, Path(output_path))
+
+
 def public_status() -> Dict[str, Any]:
     return {
         "provider": "muapi",
@@ -262,19 +290,27 @@ def public_job(meta: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-async def _run_job(meta: Dict[str, Any], prompt: str, duration: float) -> None:
+async def _run_job(meta: Dict[str, Any], prompt: str, duration: float,
+                   inputs: Optional[Dict[str, Any]] = None) -> None:
     try:
         meta["status"] = "generating"; _save(meta)
         from services import house_style, prompt_enhancer as pe
         kind = meta["kind"]
         final = prompt
+        if kind == "lipsync":
+            out = jobs_dir() / f"{meta['id']}.mp4"
+            await generate_lipsync(prompt, out, model=meta["model"],
+                                   **(inputs or {}))
+            meta["file"] = out.name
+            meta["status"] = "done"; _save(meta)
+            return
         if pe.enabled():
             final = pe.enhance_sync(prompt, kind=kind, style="fookin_hd",
                                     provider="kling" if kind == "video"
                                     else "generic")
         params = house_style.provider_params("muapi", meta.get("quality"),
                                              meta.get("orientation"))
-        ext = "mp4" if kind == "video" else "png"
+        ext = "mp4" if kind in ("video", "lipsync") else "png"
         out = jobs_dir() / f"{meta['id']}.{ext}"
         if kind == "video":
             await generate_video(final, out, duration=duration,
@@ -293,11 +329,19 @@ async def _run_job(meta: Dict[str, Any], prompt: str, duration: float) -> None:
 def create_job(kind: str, prompt: str, model: Optional[str] = None,
                duration: float = 5.0, quality: Optional[str] = None,
                orientation: Optional[str] = None,
-               user_id: Optional[str] = None) -> Dict[str, Any]:
+               user_id: Optional[str] = None,
+               inputs: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     _require_key()
-    if kind not in ("image", "video"):
-        raise MuAPIError("kind must be image or video")
+    if kind not in ("image", "video", "lipsync"):
+        raise MuAPIError("kind must be image, video or lipsync")
+    if kind == "lipsync":
+        inputs = inputs or {}
+        if not inputs.get("audio_url"):
+            raise MuAPIError("lipsync needs an audio_url")
+        if not inputs.get("image_url") and not inputs.get("video_url"):
+            raise MuAPIError("lipsync needs an image_url or video_url")
     default = (settings.MUAPI_VIDEO_MODEL if kind == "video"
+               else "sync-lipsync" if kind == "lipsync"
                else settings.MUAPI_IMAGE_MODEL)
     meta = {
         "id": uuid.uuid4().hex, "kind": kind,
@@ -308,5 +352,5 @@ def create_job(kind: str, prompt: str, model: Optional[str] = None,
         "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
     _save(meta)
-    asyncio.get_event_loop().create_task(_run_job(meta, prompt, duration))
+    asyncio.get_event_loop().create_task(_run_job(meta, prompt, duration, inputs))
     return meta

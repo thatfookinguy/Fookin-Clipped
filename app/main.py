@@ -423,6 +423,9 @@ class GenerateIn(BaseModel):
     duration: float = 5.0        # video only, seconds
     quality: Opt[str] = None     # hd (default) | fast
     orientation: Opt[str] = None  # vertical (default) | landscape | square
+    image_url: Opt[str] = None    # lipsync face image (public URL)
+    video_url: Opt[str] = None    # lipsync face video (public URL)
+    audio_url: Opt[str] = None    # lipsync audio (public URL)
 
 
 async def _generate_gate(authorization: str):
@@ -469,7 +472,11 @@ async def _create_generation(kind: str, body: GenerateIn, authorization: str):
         meta = muapi_service.create_job(
             kind, prompt, model=body.model, duration=body.duration,
             quality=body.quality, orientation=body.orientation,
-            user_id=user.id if user else None)
+            user_id=user.id if user else None,
+            inputs={"image_url": body.image_url,
+                    "video_url": body.video_url,
+                    "audio_url": body.audio_url} if kind == "lipsync"
+            else None)
     except muapi_service.MuAPIError as e:
         raise HTTPException(400, str(e))
     return muapi_service.public_job(meta)
@@ -483,6 +490,11 @@ async def generate_image(body: GenerateIn, authorization: str = Header(default="
 @app.post("/generate/video", status_code=202)
 async def generate_video(body: GenerateIn, authorization: str = Header(default="")):
     return await _create_generation("video", body, authorization)
+
+
+@app.post("/generate/lipsync", status_code=202)
+async def generate_lipsync(body: GenerateIn, authorization: str = Header(default="")):
+    return await _create_generation("lipsync", body, authorization)
 
 
 @app.get("/generate/{job_id}")
@@ -503,7 +515,7 @@ async def generate_job_file(job_id: str):
     path = muapi_service.jobs_dir() / Path(meta["file"]).name
     if not path.exists():
         raise HTTPException(404, "Generated file missing")
-    media = "video/mp4" if meta["kind"] == "video" else "image/png"
+    media = "video/mp4" if meta["kind"] in ("video", "lipsync") else "image/png"
     return FileResponse(path, media_type=media, filename=path.name)
 
 

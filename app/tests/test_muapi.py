@@ -130,6 +130,33 @@ class MuAPITests(unittest.IsolatedAsyncioTestCase):
             r = c.get("/generate/deadbeef")
             self.assertEqual(r.status_code, 404)
 
+    async def test_lipsync_payload_and_validation(self):
+        seen = {}
+        def handler(request):
+            if request.method == "POST":
+                seen["url"] = str(request.url)
+                seen["body"] = json.loads(request.content)
+                return httpx.Response(200, json={"request_id": "req9"})
+            if "predictions" in str(request.url):
+                return httpx.Response(200, json={
+                    "status": "completed",
+                    "outputs": ["https://cdn.example/talk.mp4"]})
+            return httpx.Response(200, content=b"TALKDATA")
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "talk.mp4"
+            await mu.generate_lipsync(
+                "", out, model="infinitetalk-image-to-video",
+                image_url="https://x/face.jpg",
+                audio_url="https://x/voice.mp3",
+                client=mock_client(handler))
+            self.assertEqual(out.read_bytes(), b"TALKDATA")
+        self.assertTrue(seen["url"].endswith("/infinitetalk-image-to-video"))
+        self.assertEqual(seen["body"]["image_url"], "https://x/face.jpg")
+        self.assertEqual(seen["body"]["audio_url"], "https://x/voice.mp3")
+        with self.assertRaises(mu.MuAPIError):
+            await mu.generate_lipsync("", Path("/tmp/t.mp4"),
+                                      image_url="https://x/face.jpg")
+
 
 if __name__ == "__main__":
     unittest.main()

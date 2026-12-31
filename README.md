@@ -95,3 +95,11 @@ Log in via `POST /auth/login`; `GET /auth/me` shows
 Plan limits (Free 3 / Creator 100 / Pro 300 clips/mo) are enforced on
 clip creation for logged-in users. Set `REQUIRE_AUTH_FOR_CLIPS=true`
 once desk login is wired to require an account for every clip.
+
+## AI Generate (MuAPI model picker)
+Desk → AI Generate: pick curated MuAPI image/video/lipsync models
+(search, favorites, credit guide) or enter any MuAPI catalog slug.
+Fookin HD defaults engraved; each generation counts as one plan clip
+(owner unlimited, login required). Engine: `POST /generate/image|video|lipsync`,
+`GET /generate/status`, `GET /generate/{id}`, `GET /generate/{id}/file`.
+Needs `MUAPI_API_KEY` in the engine server `.env` + restart.

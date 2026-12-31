@@ -17,6 +17,7 @@ import { LandingOutlineStudio } from "./components/editor/marketxyn/LandingOutli
 import { DigitalProductStudio } from "./components/editor/marketxyn/DigitalProductStudio";
 import { ColoringBookStudio } from "./components/marketxyn/ColoringBookStudio";
 import { PromptEnhancerStudio } from "./components/marketxyn/PromptEnhancerStudio";
+import { GenerateStudio } from "./components/marketxyn/GenerateStudio";
 import { BrandStudio } from "./components/editor/marketxyn/BrandStudio";
 import { DEFAULT_ENGINE_BASE, getEngineBase } from "./lib/mx-engine/client";
 
@@ -110,6 +111,7 @@ export default function AppMarketXyn() {
         renderBrand={() => <BrandStudio />}
         renderColoring={() => <ColoringBookStudio />}
         renderPrompt={() => <PromptEnhancerStudio />}
+        renderGenerate={() => <GenerateStudio />}
       />
     </>
   );
