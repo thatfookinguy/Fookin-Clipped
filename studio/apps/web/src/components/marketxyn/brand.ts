@@ -27,6 +27,7 @@ export type MxStudioId =
   | "coloring"
   | "prompt"
   | "generate"
+  | "operator"
   | "account";
 
 export type MxNavItem = {
@@ -141,6 +142,14 @@ export const MX_NAV: MxNavItem[] = [
     icon: "☰",
     section: "produce",
     blurb: "Frame-level editor when you need it.",
+  },
+  {
+    id: "operator",
+    label: "Operator",
+    icon: "🤖",
+    section: "desk",
+    blurb: "Agent chat — plan, generate, clip, schedule. Approval before spend.",
+    native: true,
   },
   {
     id: "account",

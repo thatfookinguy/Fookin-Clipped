@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: Optional[str] = None
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_MODEL: str = "meta-llama/llama-3.2-3b-instruct"
+    # Operator agent: strong tool-calling model (OpenRouter slug, env-tunable)
+    OPERATOR_MODEL: str = "anthropic/claude-sonnet-4.5"
+    OPERATOR_FALLBACK_MODEL: str = "openai/gpt-5"
+    OPERATOR_MAX_STEPS: int = 4
+    OPERATOR_MAX_TOKENS: int = 4096
 
     # === Postiz publishing (separate service, AGPL — API only) ===
     # Cloud: https://api.postiz.com ; self-hosted: https://your-postiz-host

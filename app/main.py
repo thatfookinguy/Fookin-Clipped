@@ -519,6 +519,134 @@ async def generate_job_file(job_id: str):
     return FileResponse(path, media_type=media, filename=path.name)
 
 
+# ── Operator agent (strong model + tools, approval before spend) ──
+class OperatorChatIn(BaseModel):
+    message: str
+    history: list = []
+
+async def _operator_user(authorization: str):
+    from core import accounts as _acct
+    token = authorization.replace("Bearer ", "").strip()
+    user = await _acct.user_for_token(token) if token else None
+    if user is None:
+        raise HTTPException(401, "Log in first — Operator needs an account")
+    return user
+
+def _operator_executors(user):
+    """Real tool executors; spend tools run only after approval tap,
+    and count against plan limits then (owner unlimited)."""
+    async def _count():
+        from core import accounts as _acct
+        try:
+            await _acct.check_and_count_clip(user)
+        except ValueError as e:
+            raise RuntimeError(str(e))
+    async def gen(kind):
+        async def run(args, _uid):
+            from services import muapi_service
+            if not muapi_service.configured():
+                raise RuntimeError("MuAPI is not configured: set MUAPI_API_KEY in the engine .env")
+            await _count()
+            meta = muapi_service.create_job(
+                kind, args.get("prompt", ""), model=args.get("model"),
+                duration=float(args.get("duration") or 5),
+                orientation=args.get("orientation"), user_id=user.id,
+                inputs={k: args.get(k) for k in ("image_url", "video_url", "audio_url")}
+                if kind == "lipsync" else None)
+            return muapi_service.public_job(meta)
+        return run
+    async def clip(args, _uid):
+        await _count()
+        payload = ClipCreate(source_url=args.get("source_url"),
+                             title=args.get("title"), niche=args.get("niche"))
+        job = await production_queue.enqueue(JobCreate(
+            title=payload.title or "Highlight Clip",
+            prompt=f"clip:{payload.source_url}", resolution="1080x1920",
+            metadata={"job_type": "clip", "source_url": payload.source_url,
+                      "niche": payload.niche, "via": "operator"}))
+        return {"job_id": job.id, "status": job.status}
+    async def coloring(args, _uid):
+        from services import coloring_book as cb
+        if not user.is_admin:
+            limit = cb.BOOK_LIMITS.get(user.plan, 1)
+            if cb.count_books_this_month(user.id) >= limit:
+                raise RuntimeError(f"{user.plan.title()} plan coloring limit reached ({limit}/month)")
+        meta = cb.create_book(args.get("theme", ""), args.get("audience") or "kids",
+                              args.get("style") or "cute",
+                              max(10, min(50, int(args.get("page_count") or 20))),
+                              "", user.id)
+        return cb.public_book(meta)
+    async def enhance(args, _uid):
+        from services import prompt_enhancer as pe
+        return await pe.enhance(args.get("idea", ""), args.get("kind") or "video",
+                                args.get("style") or "fookin_hd", "generic")
+    async def schedule(args, _uid):
+        return await publishing_service.queue_publish(
+            job_id=args.get("job_id"), account_id=args.get("account_id"),
+            caption=args.get("caption"), auto_approve=True,
+            schedule_at=args.get("schedule_at"))
+    return {"generate_image": None, "generate_video": None, "generate_lipsync": None,
+            "clip_url": clip, "coloring_book": coloring,
+            "enhance_prompt": enhance, "schedule_publish": schedule, "_gen": gen}
+
+async def _operator_executors_ready(user):
+    ex = _operator_executors(user)
+    gen = ex.pop("_gen")
+    for kind in ("image", "video", "lipsync"):
+        ex[f"generate_{kind}"] = await gen(kind)
+    return ex
+
+@app.get("/operator/status")
+async def operator_status():
+    from services import operator_agent
+    return operator_agent.public_status()
+
+@app.get("/operator/playbooks")
+async def operator_playbooks():
+    from services import operator_playbooks
+    return {"playbooks": operator_playbooks.public_list()}
+
+@app.post("/operator/chat")
+async def operator_chat(body: OperatorChatIn, authorization: str = Header(default="")):
+    from services import operator_agent
+    user = await _operator_user(authorization)
+    if len((body.message or "").strip()) < 2:
+        raise HTTPException(400, "message is required")
+    try:
+        return await operator_agent.chat(
+            user.id, body.message, history=body.history,
+            executors=await _operator_executors_ready(user))
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+
+@app.get("/operator/brand")
+async def operator_brand(authorization: str = Header(default="")):
+    from services import operator_agent
+    user = await _operator_user(authorization)
+    return {"brand_memory": operator_agent.get_brand(user.id)}
+
+@app.post("/operator/actions/{action_id}/approve")
+async def operator_approve(action_id: str, authorization: str = Header(default="")):
+    from services import operator_agent
+    user = await _operator_user(authorization)
+    rec = operator_agent.get_action(action_id)
+    if not rec or str(rec["user_id"]) != str(user.id):
+        raise HTTPException(404, "Action not found")
+    if rec["status"] != "pending_approval":
+        raise HTTPException(409, f"Action already {rec['status']}")
+    rec = await operator_agent.execute_action(
+        rec, await _operator_executors_ready(user))
+    return operator_agent.public_action(rec)
+
+@app.post("/operator/actions/{action_id}/reject")
+async def operator_reject(action_id: str, authorization: str = Header(default="")):
+    from services import operator_agent
+    user = await _operator_user(authorization)
+    rec = operator_agent.get_action(action_id)
+    if not rec or str(rec["user_id"]) != str(user.id):
+        raise HTTPException(404, "Action not found")
+    return operator_agent.public_action(operator_agent.reject_action(rec))
+
 # ── Support chat (knowledge-grounded, FAQ fallback) ─────────────
 class SupportIn(BaseModel):
     message: str

@@ -23,6 +23,7 @@ type Props = {
   renderColoring?: RenderFn;
   renderPrompt?: RenderFn;
   renderGenerate?: RenderFn;
+  renderOperator?: RenderFn;
 };
 
 const SECTION_ORDER = ["desk", "produce", "grow", "system"] as const;
@@ -58,6 +59,7 @@ export function MarketXynShell({
   renderColoring,
   renderPrompt,
   renderGenerate,
+  renderOperator,
 }: Props) {
   const [studio, setStudio] = useState<MxStudioId>(initialStudio);
   const account = useMxAccount();
@@ -96,6 +98,8 @@ export function MarketXynShell({
         return renderPrompt?.() ?? <Placeholder name="Prompt Enhancer" />;
       case "generate":
         return renderGenerate?.() ?? <Placeholder name="AI Generate" />;
+      case "operator":
+        return renderOperator?.() ?? <Placeholder name="Operator" />;
       case "account":
         return <AccountPanel account={account} />;
       case "settings":
