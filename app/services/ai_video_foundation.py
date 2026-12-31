@@ -107,6 +107,22 @@ class LocalPlaceholderProvider(AIVideoProvider):
         return output_path
 
 
+class MuAPIProvider(AIVideoProvider):
+    """Real AI video via MuAPI (Kling/Veo/Sora catalog, one key)."""
+    name = "muapi"
+
+    async def is_available(self) -> bool:
+        from services import muapi_service
+        return muapi_service.configured()
+
+    async def generate_clip(self, prompt, duration=5.0, resolution="1080x1920",
+                            output_path=None, seed=None):
+        from services import muapi_service
+        return await muapi_service.generate_video(
+            prompt, Path(output_path), duration=duration,
+            resolution=resolution)
+
+
 class RunwayProvider(AIVideoProvider):
     """Foundation for Runway Gen-3 / Gen-4 API (requires API key)."""
     name = "runway"
@@ -409,7 +425,9 @@ def get_ai_video_provider() -> AIVideoProvider:
     provider = (settings.AI_VIDEO_PROVIDER or "none").lower()
     mapping = {
         "none": NullProvider,
+        "disabled": NullProvider,
         "local": LocalPlaceholderProvider,
+        "muapi": MuAPIProvider,
         "runway": RunwayProvider,
         "kling": KlingProvider,
         "luma": LumaProvider,

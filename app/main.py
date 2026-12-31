@@ -416,6 +416,97 @@ async def house_style_info():
     return house_style.public()
 
 
+# ── AI Generation (MuAPI image/video) ───────────────────────────
+class GenerateIn(BaseModel):
+    prompt: str
+    model: Opt[str] = None       # MuAPI catalog endpoint; default from env
+    duration: float = 5.0        # video only, seconds
+    quality: Opt[str] = None     # hd (default) | fast
+    orientation: Opt[str] = None  # vertical (default) | landscape | square
+
+
+async def _generate_gate(authorization: str):
+    """Paid generation gate: login + plan limits; owner unlimited.
+
+    Each generation counts as one clip against the monthly plan limit.
+    Anonymous is refused unless MUAPI_ALLOW_ANONYMOUS=true, so public
+    traffic cannot spend the MuAPI balance.
+    """
+    from core import accounts as _acct
+    token = authorization[7:] if authorization.lower().startswith("bearer ") else ""
+    user = await _acct.user_for_token(token) if token else None
+    if user is None:
+        if getattr(settings, "MUAPI_ALLOW_ANONYMOUS", False):
+            return None
+        raise HTTPException(401, "Log in first — AI generation needs an account")
+    try:
+        await _acct.check_and_count_clip(user)
+    except ValueError as e:
+        raise HTTPException(402, str(e))
+    return user
+
+
+@app.get("/generate/status")
+async def generate_status():
+    from services import muapi_service
+    return muapi_service.public_status()
+
+
+async def _create_generation(kind: str, body: GenerateIn, authorization: str):
+    from services import muapi_service
+    prompt = (body.prompt or "").strip()
+    if len(prompt) < 3:
+        raise HTTPException(400, "prompt is required")
+    if body.quality and body.quality not in ("hd", "fast"):
+        raise HTTPException(400, "quality must be hd or fast")
+    if body.orientation and body.orientation not in ("vertical", "landscape", "square"):
+        raise HTTPException(400, "orientation must be vertical, landscape or square")
+    if not muapi_service.configured():
+        raise HTTPException(503, "MuAPI is not configured: set MUAPI_API_KEY "
+                                 "in the engine .env and restart")
+    user = await _generate_gate(authorization)
+    try:
+        meta = muapi_service.create_job(
+            kind, prompt, model=body.model, duration=body.duration,
+            quality=body.quality, orientation=body.orientation,
+            user_id=user.id if user else None)
+    except muapi_service.MuAPIError as e:
+        raise HTTPException(400, str(e))
+    return muapi_service.public_job(meta)
+
+
+@app.post("/generate/image", status_code=202)
+async def generate_image(body: GenerateIn, authorization: str = Header(default="")):
+    return await _create_generation("image", body, authorization)
+
+
+@app.post("/generate/video", status_code=202)
+async def generate_video(body: GenerateIn, authorization: str = Header(default="")):
+    return await _create_generation("video", body, authorization)
+
+
+@app.get("/generate/{job_id}")
+async def generate_job_status(job_id: str):
+    from services import muapi_service
+    meta = muapi_service.load_job(job_id)
+    if not meta:
+        raise HTTPException(404, "Generation job not found")
+    return muapi_service.public_job(meta)
+
+
+@app.get("/generate/{job_id}/file")
+async def generate_job_file(job_id: str):
+    from services import muapi_service
+    meta = muapi_service.load_job(job_id)
+    if not meta or meta.get("status") != "done" or not meta.get("file"):
+        raise HTTPException(409, "Generation not ready")
+    path = muapi_service.jobs_dir() / Path(meta["file"]).name
+    if not path.exists():
+        raise HTTPException(404, "Generated file missing")
+    media = "video/mp4" if meta["kind"] == "video" else "image/png"
+    return FileResponse(path, media_type=media, filename=path.name)
+
+
 # ── Support chat (knowledge-grounded, FAQ fallback) ─────────────
 class SupportIn(BaseModel):
     message: str

@@ -276,8 +276,10 @@ async def _run(book_id: str) -> None:
         prompts = await _page_prompts(meta)
         meta["prompts"] = prompts; _save(meta)
         provider = (getattr(settings, "IMAGE_PROVIDER", "none") or "none").lower()
-        use_ai = provider in ("openai", "stability", "replicate") and \
-            bool(getattr(settings, "IMAGE_API_KEY", None))
+        use_ai = (provider in ("openai", "stability", "replicate") and
+                  bool(getattr(settings, "IMAGE_API_KEY", None))) or \
+            (provider == "muapi" and
+             bool(getattr(settings, "MUAPI_API_KEY", "")))
         meta["image_source"] = provider if use_ai else "local-line-art"
         pages = [(_cover_page(meta), False)]
         book_dir = books_dir() / book_id

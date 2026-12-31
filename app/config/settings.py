@@ -105,8 +105,20 @@ class Settings(BaseSettings):
     INTERMEDIATE_CRF: int = 23
     INTERMEDIATE_PRESET: str = "veryfast"
 
+    # === MuAPI (optional unified image/video provider) ===
+    # Key in server .env only. Model names are MuAPI catalog endpoints.
+    MUAPI_API_KEY: str = ""
+    MUAPI_BASE_URL: str = "https://api.muapi.ai/api/v1"
+    MUAPI_IMAGE_MODEL: str = "flux-schnell-image"
+    MUAPI_VIDEO_MODEL: str = "kling-4.0-text-to-video"
+    MUAPI_POLL_INTERVAL_SECONDS: float = 5.0
+    MUAPI_POLL_TIMEOUT_SECONDS: float = 900.0
+    # Paid generation: login required by default so anonymous traffic
+    # cannot spend the MuAPI balance. Owner/admin always unlimited.
+    MUAPI_ALLOW_ANONYMOUS: bool = False
+
     # === Image generation ===
-    # none | openai | stability | replicate | local
+    # none | openai | stability | replicate | muapi | local
     IMAGE_PROVIDER: str = "none"
     IMAGE_API_KEY: Optional[str] = None
     IMAGE_BASE_URL: Optional[str] = None
@@ -131,7 +143,7 @@ class Settings(BaseSettings):
     VISION_MAX_FRAMES: int = 6
 
     # === AI Video generation ===
-    # disabled | none | local | runway | kling | luma
+    # disabled | none | local | muapi | runway | kling | luma
     # Note: Amazon Nova Reel reached end of support 2026-09-30 — do not use as default.
     AI_VIDEO_PROVIDER: str = "disabled"
     AI_VIDEO_API_KEY: Optional[str] = None

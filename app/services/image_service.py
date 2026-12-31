@@ -209,6 +209,20 @@ class ReplicateImageProvider(ImageProvider):
         return output_path
 
 
+class MuAPIImageProvider(ImageProvider):
+    name = "muapi"
+
+    async def is_available(self) -> bool:
+        from services import muapi_service
+        return muapi_service.configured()
+
+    async def generate(self, prompt, output_path, size=None, style=None):
+        from services import muapi_service
+        full = f"{prompt}. Style: {style}" if style else prompt
+        return await muapi_service.generate_image(full, Path(output_path),
+                                                  size=size)
+
+
 class LocalPlaceholderImageProvider(ImageProvider):
     """Pillow gradient card when no API key – keeps pipeline runnable."""
     name = "local"
@@ -272,6 +286,7 @@ def get_image_provider() -> ImageProvider:
         "openai": OpenAIImageProvider,
         "stability": StabilityImageProvider,
         "replicate": ReplicateImageProvider,
+        "muapi": MuAPIImageProvider,
         "local": LocalPlaceholderImageProvider,
         "none": NullImageProvider,
     }

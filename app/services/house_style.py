@@ -81,6 +81,8 @@ def provider_params(provider: str, quality: Optional[str] = None,
         "stability": {"aspect_ratio": p["aspect"], "output_format": "png"},
         "replicate": {"width": p["width"], "height": p["height"],
                       "aspect_ratio": p["aspect"]},
+        "muapi": {"aspect_ratio": p["aspect"],
+                  "resolution_label": "1080p" if hd else "720p"},
     }
     return {**base, **extra.get((provider or "").lower(), {})}
 
